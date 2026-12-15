@@ -453,3 +453,9 @@
     font-weight: 600;
     color: var(--muted);
 }
+
+/* ==========================================================================
+   Portal theme: bordered white card like the other result tables. Appended last so it wins.
+   ========================================================================== */
+.report { border: 1px solid #cbd5e1; border-radius: 1rem; box-shadow: none; }
+.report__accent { display: none; }                 /* the coloured top line is not part of the new look */

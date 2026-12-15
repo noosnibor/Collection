@@ -25,7 +25,11 @@
 *@
 
 <Banner Title="Snapshot"
-        Subtitle="Watch what users did on the portal. Typed text and table data are hidden, and old recordings are removed automatically." />
+        Subtitle="Watch what users did on the portal. Typed text and table data are hidden, and old recordings are removed automatically."
+        Alignment="left">
+    <span class="page-banner__chip">@__users.Count @(__users.Count == 1 ? "user" : "users")</span>
+    <span class="page-banner__chip">@__users.Sum(u => u.flngSessionCount) visits</span>
+</Banner>
 
 <div class="sn-shell">
 
@@ -106,7 +110,11 @@
             </div>
 
             @* sn-block: if the admin's own session is recorded, the replay area shows as a grey box instead of being recorded *@
-            <div @ref="__playerHost" class="sn-player-host sn-block"></div>
+            @* Browser-window frame around the recording (purely visual). *@
+            <div class="sn-frame">
+                <div class="sn-frame-bar"><i></i><i></i><i></i></div>
+                <div @ref="__playerHost" class="sn-player-host sn-block"></div>
+            </div>
 
             @if (__loadFailed)
             {

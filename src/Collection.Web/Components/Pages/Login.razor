@@ -13,14 +13,17 @@
 @inject AuthenticationStateProvider AuthStateProvider
 @inject ChangePasswordMoveableObject Obj
 
+@* Sign-in page ("/login"): Windows 11 lock-screen style. The markup is below; the logic is in @code.
+   Related files: Login.razor.css (styles), wwwroot/js/loginPage.js (eye toggle + native-POST guard),
+   wwwroot/js/recentUsers.js ("Recent on this computer" list). *@
 
-<!-- Load Bar -->
+<!-- Load Bar (full-screen spinner while the credentials are being checked) -->
 <Spinner IsVisible="@blnAuthenticating" Message="Authenticating User" />
 
 <!-- Toast -->
 <ToastContainer />
 
-<!-- Update Model -->
+<!-- "What's new" release-notes modal, shown once after the app version changes -->
 <Update @bind-Show="blnShowUpdates"
         TItem="UpdateItem"
         Items="updates"
@@ -31,66 +34,217 @@
             <span class="update-title">@item.Title</span>
             <div class="update-badges">
                 <span class="@item.BadgeClass">@item.BadgeLabel</span>
-               @*  <span class="date">@item.Date</span> *@
             </div>
         </div>
         <p class="update-desc">@item.Description</p>
     </ItemTemplate>
 </Update>
 
-@* ---------- Sign in form ---------- *@
-<PageTitle>Sign in · WAFIF Collection Management</PageTitle>
+<PageTitle>Sign in</PageTitle>
 
-<Hero Title="" Subtitle="" BrandName="WAFIF Collection Management">
-    <AuthCard Title="Sign in" Subtitle="Enter your credentials to access the system">
-        <EditForm Model="parameter" OnValidSubmit="HandleValidSubmit">
+<div class="lk-page">
+    @* App name, top-left. *@
+    <header class="lk-app">Collection Management</header>
+
+    <main class="lk-center">
+        <div class="lk-avatar" aria-hidden="true">@((MarkupString)Icons.Get("user", "currentColor", 54))</div>
+
+        @* Shows the recent user's full name when the typed username matches one, otherwise "Sign in". *@
+        <h1 class="lk-title">@(__selected?.Name ?? "Sign in")</h1>
+
+        @* FormName + the loginPage.js submit guard: a native POST (before Blazor attaches) would otherwise fail
+           with "POST request does not specify which form". *@
+        <EditForm EditContext="__editContext" FormName="login" OnValidSubmit="HandleValidSubmit" class="lk-form">
             <DataAnnotationsValidator />
 
-            <div class="auth-field">
-                <label for="username">Username</label>
-                <div class="auth-input has-icon">
-                    <span class="auth-ico" aria-hidden="true">@((MarkupString)Icons.Get("user", "currentColor", 18))</span>
-                    <InputText id="username" class="input" autocomplete="username" placeholder="Enter your username" @bind-Value="parameter.fstrUsername" />
-                </div>
-                <ValidationMessage For="@(() => parameter.fstrUsername)" />
+            @* Each field gets "is-error" (red border) on a validation error or a failed sign-in.
+               The error text is drawn inside the box, in place of the placeholder. *@
+            <div class="lk-field @FieldClass(nameof(LoginDataTransferObject.fstrUsername))">
+                <InputText id="username" class="lk-input" autocomplete="username" placeholder="Username"
+                           aria-label="Username"
+                           @bind-Value="parameter.fstrUsername" />
+                @if (ErrorFor(nameof(LoginDataTransferObject.fstrUsername)) is { } userError)
+                {
+                    <span class="lk-inerr" role="alert">@userError</span>
+                }
             </div>
 
-            <div class="auth-field">
-                <label for="password">Password</label>
-                <div class="auth-input has-icon">
-                    <span class="auth-ico" aria-hidden="true">@((MarkupString)Icons.Get("lock", "currentColor", 18))</span>
-                    <PasswordInput id="password" class="input" @bind-Value="parameter.fstrPassword" />
-                </div>
-                <ValidationMessage For="@(() => parameter.fstrPassword)" />
+            <div class="lk-field @FieldClass(nameof(LoginDataTransferObject.fstrPassword))">
+                <InputText id="password" class="lk-input" autocomplete="current-password" placeholder="Password"
+                           aria-label="Password" type="password"
+                           @bind-Value="parameter.fstrPassword" />
+                @if (ErrorFor(nameof(LoginDataTransferObject.fstrPassword)) is { } passwordError)
+                {
+                    <span class="lk-inerr" role="alert">@passwordError</span>
+                }
+                @* Eye button. Show/hide is done in the browser (js/loginPage.js) so it works even before the Blazor circuit is connected. *@
+                <button type="button" class="lk-eye" tabindex="-1" data-toggle-password="#password"
+                        aria-label="Show password" title="Show password">
+                    <span class="lk-eye__on">@((MarkupString)Icons.Get("eye", "currentColor", 16))</span>
+                    <span class="lk-eye__off" hidden>@((MarkupString)Icons.Get("eye-off", "currentColor", 16))</span>
+                </button>
+                <button type="submit" class="lk-go" aria-label="Sign in" title="Sign in" disabled="@blnAuthenticating">
+                    @((MarkupString)Icons.Get("arrow-right", "currentColor", 18))
+                </button>
             </div>
-
-            <button class="btn btn-primary auth-submit" type="submit" disabled="@blnAuthenticating">Sign in</button>
-
-            <a class="auth-link" href="/">&larr; Choose a different church</a>
         </EditForm>
-    </AuthCard>
-</Hero>
+
+        <a class="lk-back" href="/">&larr; Back to main page</a>
+    </main>
+
+    @* Bottom-left: people who signed in on this browser before; clicking one fills in the username. *@
+    <footer class="lk-foot">
+        @if (__recent.Count > 0)
+        {
+            <nav class="lk-recent" aria-label="Recent on this computer">
+                <div class="lk-recent__head">Recent on this computer</div>
+                @foreach (var user in __recent)
+                {
+                    <button type="button"
+                            class="lk-recent__item @(ReferenceEquals(user, __selected) ? "is-selected" : null)"
+                            @onclick="() => SelectRecent(user)">
+                        <span class="lk-recent__avatar" style="background: @AvatarColor(user.Username)">@user.Initials</span>
+                        <span class="lk-recent__text">
+                            <b>@user.Name</b>
+                            <small>@user.Role</small>
+                        </span>
+                    </button>
+                }
+            </nav>
+        }
+        else
+        {
+            <span></span>   @* keeps the footer layout when the list is empty *@
+        }
+    </footer>
+
+    <div class="lk-copy">&copy; @DateTime.UtcNow.Year WAFIF &middot; All rights reserved.</div>
+</div>
 
 @code {
 
     #region Class Variable
-    private LoginDataTransferObject parameter = new();
+    private LoginDataTransferObject parameter = new();       // the form model (username / password)
     private string strVersion => $"Version - {VersionService.CurrentVersion} — {DateTime.UtcNow.ToString("dd MMM yyyy")}";
-    private string CurrentVersion = "";
-    private string StorageKey = "LastVersion";
-    private string strChurch = "";
-    private bool blnShowUpdates = false;
-    private bool blnAuthenticating = false;
+    private string CurrentVersion = "";                      // app version, stored in localStorage once the notes are seen
+    private string StorageKey = "LastVersion";               // localStorage key for that version
+    private bool blnShowUpdates = false;                     // release-notes modal visible?
+    private bool blnAuthenticating = false;                  // spinner on + submit button disabled while true
+
+    // Sign-in page state
+    private EditContext __editContext = default!;
+    private bool __authFailed;                               // last attempt was rejected: both boxes show red until typing resumes
+    private List<RecentUser> __recent = [];
+
+    /// <summary>The recent user whose username is currently typed in (null when none matches).</summary>
+    private RecentUser? __selected => __recent.FirstOrDefault(
+        r => string.Equals(r.Username, parameter.fstrUsername?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     #endregion
 
+    #region Recent users (this browser only)
+    /// <summary>
+    /// A person who signed in on this browser. Only the username, display name, role and initials are
+    /// kept in the browser's local storage (never the password) so the "Recent on this computer" list can
+    /// pre-fill the username. See /js/recentUsers.js.
+    /// </summary>
+    public sealed class RecentUser
+    {
+        public string Username { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Role { get; set; } = "";
+        public string Initials { get; set; } = "";
+    }
+
+    private static readonly string[] AvatarPalette =
+        ["#2563eb,#7c3aed", "#059669,#0ea5e9", "#db2777,#f97316", "#f59e0b,#ef4444", "#0ea5e9,#6366f1"];
+
+    /// <summary>A stable gradient per username so each person keeps the same colour.</summary>
+    private static string AvatarColor(string username)
+    {
+        var hash = 0;
+        foreach (var c in username.ToLowerInvariant()) hash = (hash * 31 + c) & 0x7fffffff;
+        return $"linear-gradient(135deg,{AvatarPalette[hash % AvatarPalette.Length]})";
+    }
+
+    /// <summary>Up to two capital letters from a name ("Jane Doe" → "JD"); "?" when empty.</summary>
+    private static string InitialsOf(string? name)
+    {
+        var parts = (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var letters = string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        return letters.Length > 0 ? letters : "?";
+    }
+
+    /// <summary>Loads the recent-users list from the browser (js/recentUsers.js).</summary>
+    private async Task LoadRecentUsersAsync()
+    {
+        try
+        {
+            __recent = await JS.InvokeAsync<List<RecentUser>>("recentUsers.get");
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await Log.LogWarning(ex.Message);   // storage blocked – the list is simply not shown
+        }
+    }
+
+    /// <summary>Adds the signed-in user to the browser's recent list (username and display details only).</summary>
+    private async Task RememberUserAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("recentUsers.add", new RecentUser
+            {
+                Username = parameter.fstrUsername?.Trim() ?? "",
+                Name = UserSession.FullName ?? parameter.fstrUsername?.Trim() ?? "",
+                Role = UserSession.Role ?? "",
+                Initials = InitialsOf(UserSession.FullName ?? parameter.fstrUsername)
+            });
+        }
+        catch (Exception ex)
+        {
+            await Log.LogWarning(ex.Message);   // never block a sign-in because of this list
+        }
+    }
+
+    /// <summary>Clicking a recent card pre-fills the username and clears the password and any error.</summary>
+    private void SelectRecent(RecentUser user)
+    {
+        parameter.fstrUsername = user.Username;
+        parameter.fstrPassword = null;
+        __authFailed = false;
+        __editContext.NotifyFieldChanged(__editContext.Field(nameof(LoginDataTransferObject.fstrUsername)));
+    }
+    #endregion
+
+    #region Field state (slim border: blue on focus via CSS, red on error)
+    private string? ErrorFor(string field) =>
+        __editContext.GetValidationMessages(__editContext.Field(field)).FirstOrDefault();
+
+    private string? FieldClass(string field) =>
+        ErrorFor(field) is not null || __authFailed ? "is-error" : null;
+
+    // The EditContext is created manually (instead of EditForm Model=) so the page can read validation
+    // messages for the inline errors. Typing in a field clears the "authentication failed" state; validation
+    // changes re-render the page.
+    protected override void OnInitialized()
+    {
+        __editContext = new EditContext(parameter);
+        __editContext.OnFieldChanged += (_, _) => __authFailed = false;
+        __editContext.OnValidationStateChanged += (_, _) => _ = InvokeAsync(StateHasChanged);
+    }
+    #endregion
+
     #region On After Render
+    // Runs once after the first render: JS interop (localStorage etc.) is only available from here on.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
 
         await CheckVersionAsync();
         await HandleQueryMessagesAsync();
+        await LoadRecentUsersAsync();
     }
     #endregion
 
@@ -162,12 +316,13 @@
                     break;
 
                 case "WAFIF":
-                    strChurch = message.ToString();
+                    // Sent by the main page tile ("/login?msg=WAFIF"); nothing to show, the code only
+                    // needs to be recognised so it is not logged as unhandled.
                     break;
 
                 // Add further message codes here without touching the method signature
                 default:
-                    await Log.LogDebug("Unhandled query message: {Message}" + message);
+                    await Log.LogDebug($"Unhandled query message: {message}");
                     break;
             }
 
@@ -185,15 +340,14 @@
     #endregion
 
     #region Handle Valid Submit
+    /// <summary>Runs when the form passes validation: checks the credentials and signs the user in.</summary>
     private async Task HandleValidSubmit()
     {
         blnAuthenticating = true;
         await GlobalService.DelayAsync();
         try
-        {          
-
-
-             // Authenticate user
+        {
+            // Authenticate user
             var (canLogin, message) = await Auth.ValidateCredentials(parameter);
 
             if (!canLogin && message == AuthService.ChangePasswordRequired)
@@ -205,13 +359,16 @@
                 return;
             }
 
-            // Check if the user can be logged in
+            // Wrong credentials / blocked account
             if (!canLogin)
             {
+                __authFailed = true;   // both boxes turn red until the user types again
                 ToastService.ShowWarning(message);
             }
             else
             {
+                await RememberUserAsync();
+
                 ((CustomAuthenticationService)AuthStateProvider)
                       .NotifyUserAuthentication(UserSession.Principal!);
 
@@ -270,15 +427,16 @@
         }
     ];
 
+    /// <summary>Closes the release-notes modal and remembers that this version's notes were seen.</summary>
     private async Task HandleModalClosed()
     {
         // Hide the update modal
         blnShowUpdates = false;
 
-        // Clear all browser storage on the client machine
+        // Clear browser storage (the theme choice is kept), then store the current version again
         await JS.InvokeVoidAsync("portalTheme.clearStorageKeepTheme");
 
-        // Set current version to client browser
+        // (clearing wiped the stored version, so it is saved again here)
         await JS.InvokeVoidAsync("localStorage.setItem", StorageKey, CurrentVersion);
     }
 

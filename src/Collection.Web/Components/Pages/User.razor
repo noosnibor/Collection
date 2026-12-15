@@ -22,9 +22,10 @@
 <Banner Title="User Management"
         Subtitle="Manage the users that access the system"
         BackgroundImage="@Theme.ImageBackground"
-        Alignment="left" />
-
-        <br />
+        Alignment="left">
+    <span class="page-banner__chip">@VisibleUsers.Count() @(VisibleUsers.Count() == 1 ? "user" : "users")</span>
+    <span class="page-banner__chip">@VisibleUsers.Count(u => u.fblnActive) active</span>
+</Banner>
 
 <!-- Tabs -->
 <Tabs @bind-ActiveTab="__currentTab">
@@ -35,31 +36,41 @@
 
                     <EditForm Model="__parameter" OnValidSubmit="OnValidUserSubmit">
                         <DataAnnotationsValidator />
-                        <div class="row">
-                            <div class="col-lg-7">
+                        <div class="de-layout">
+                            <div class="de-main">
+                              @* One card: three hairline-separated sections plus the actions (same as Data Entry). *@
+                              <div class="de-card">
 
                                 @* ---------- Identity ---------- *@
                                 <FormSection Title="Identity" Description="Who this person is and how to reach them.">
                                     <div class="row g-3">
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">First name <span class="req" aria-hidden="true">*</span></label>
-                                            <InputText class="input" @bind-Value="__parameter.fstrFirstname" />
-                                            <ValidationMessage For="@(() => __parameter.fstrFirstname)" />
+                                            <div class="fld">
+                                                <InputText class="input" @bind-Value="__parameter.fstrFirstname" />
+                                                <ValidationMessage For="@(() => __parameter.fstrFirstname)" />
+                                            </div>
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">Last name <span class="req" aria-hidden="true">*</span></label>
-                                            <InputText class="input" @bind-Value="__parameter.fstrLastname" />
-                                            <ValidationMessage For="@(() => __parameter.fstrLastname)" />
+                                            <div class="fld">
+                                                <InputText class="input" @bind-Value="__parameter.fstrLastname" />
+                                                <ValidationMessage For="@(() => __parameter.fstrLastname)" />
+                                            </div>
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">User name <span class="req" aria-hidden="true">*</span></label>
-                                            <InputText class="input" @bind-Value="__parameter.fstrUsername" />
-                                            <ValidationMessage For="@(() => __parameter.fstrUsername)" />
+                                            <div class="fld">
+                                                <InputText class="input" @bind-Value="__parameter.fstrUsername" />
+                                                <ValidationMessage For="@(() => __parameter.fstrUsername)" />
+                                            </div>
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">Email address <span class="req" aria-hidden="true">*</span></label>
-                                            <InputText class="input" @bind-Value="__parameter.fstrEmailAddress" />
-                                            <ValidationMessage For="@(() => __parameter.fstrEmailAddress)" />
+                                            <div class="fld">
+                                                <InputText class="input" @bind-Value="__parameter.fstrEmailAddress" />
+                                                <ValidationMessage For="@(() => __parameter.fstrEmailAddress)" />
+                                            </div>
                                         </div>
                                     </div>
                                 </FormSection>
@@ -69,37 +80,43 @@
                                     <div class="row g-3">
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">Role <span class="req" aria-hidden="true">*</span></label>
-                                            <InputSelect class="@($"select {(__parameter.flngRoleKey == null ? "placeholder-shown" : "")}")" @bind-Value="__parameter.flngRoleKey">
-                                                <option value=""></option>
-                                                @foreach (var req in AssignableRoles)
-                                                {
-                                                    <option value="@req.Key">@req.Name</option>
-                                                }
-                                            </InputSelect>
-                                            <ValidationMessage For="@(() => __parameter.flngRoleKey)" />
+                                            <div class="fld">
+                                                <InputSelect class="@($"select {(__parameter.flngRoleKey == null ? "placeholder-shown" : "")}")" @bind-Value="__parameter.flngRoleKey">
+                                                    <option value=""></option>
+                                                    @foreach (var req in AssignableRoles)
+                                                    {
+                                                        <option value="@req.Key">@req.Name</option>
+                                                    }
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => __parameter.flngRoleKey)" />
+                                            </div>
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">Location <span class="req" aria-hidden="true">*</span></label>
-                                            <InputSelect class="@($"select {(__parameter.fstrLocationKey == "" ? "placeholder-shown" : "")}")" @bind-Value="__parameter.fstrLocationKey" @bind-Value:after="OnLocationChanged">
-                                                <option value=""></option>
-                                                @foreach (var req in __locationModel)
-                                                {
-                                                    <option value="@req.fstrLocation">@req.fstrDescription</option>
-                                                }
-                                            </InputSelect>
-                                            <ValidationMessage For="@(() => __parameter.fstrLocationKey)" />
+                                            <div class="fld">
+                                                <InputSelect class="@($"select {(__parameter.fstrLocationKey == "" ? "placeholder-shown" : "")}")" @bind-Value="__parameter.fstrLocationKey" @bind-Value:after="OnLocationChanged">
+                                                    <option value=""></option>
+                                                    @foreach (var req in __locationModel)
+                                                    {
+                                                        <option value="@req.fstrLocation">@req.fstrDescription</option>
+                                                    }
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => __parameter.fstrLocationKey)" />
+                                            </div>
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">Currency</label>
-                                            <InputSelect class="@($"select {(__parameter.fstrCurrencyKey == null ? "placeholder-shown" : "")}")" @bind-Value="__parameter.fstrCurrencyKey" disabled>
-                                                <option value=""></option>
-                                                @foreach (var req in __currencyModel)
-                                                {
-                                                    <option value="@req.fstrCurrency">@req.fstrCurrencyType</option>
-                                                }
-                                            </InputSelect>
-                                            <div class="form-hint">Set from the location</div>
-                                            <ValidationMessage For="@(() => __parameter.fstrCurrencyKey)" />
+                                            <div class="fld">
+                                                <InputSelect class="@($"select {(__parameter.fstrCurrencyKey == null ? "placeholder-shown" : "")}")" @bind-Value="__parameter.fstrCurrencyKey" disabled>
+                                                    <option value=""></option>
+                                                    @foreach (var req in __currencyModel)
+                                                    {
+                                                        <option value="@req.fstrCurrency">@req.fstrCurrencyType</option>
+                                                    }
+                                                </InputSelect>
+                                                <div class="form-hint">Set from the location</div>
+                                                <ValidationMessage For="@(() => __parameter.fstrCurrencyKey)" />
+                                            </div>
                                         </div>
                                     </div>
                                 </FormSection>
@@ -109,22 +126,28 @@
                                     <div class="row g-3">
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">Password <span class="req" aria-hidden="true">*</span></label>
-                                            <InputText class="input" @bind-Value="__parameter.fstrPassword" />
-                                            <div class="form-hint">@(__isUpdate ? "Leave as ******** to keep the current password." : "The user must change this at first sign-in.")</div>
-                                            <ValidationMessage For="@(() => __parameter.fstrPassword)" />
+                                            <div class="fld">
+                                                <InputText class="input" @bind-Value="__parameter.fstrPassword" />
+                                                <div class="form-hint">@(__isUpdate ? "Leave as ******** to keep the current password." : "The user must change this at first sign-in.")</div>
+                                                <ValidationMessage For="@(() => __parameter.fstrPassword)" />
+                                            </div>
                                         </div>
                                         <div class="col-sm-6"></div>
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">Start date <span class="req" aria-hidden="true">*</span></label>
-                                            <InputDate @bind-Value="__parameter.fdtmStart"
-                                                       max="@LocalTime.Today.ToString("yyyy-MM-dd")"
-                                                       class="date" />
-                                            <ValidationMessage For="@(() => __parameter.fdtmStart)" />
+                                            <div class="fld">
+                                                <InputDate @bind-Value="__parameter.fdtmStart"
+                                                           max="@LocalTime.Today.ToString("yyyy-MM-dd")"
+                                                           class="date" />
+                                                <ValidationMessage For="@(() => __parameter.fdtmStart)" />
+                                            </div>
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="fw-semibold mb-2 label">End date <span class="req" aria-hidden="true">*</span></label>
-                                            <InputDate @bind-Value="__parameter.fdtmEnd" class="date" />
-                                            <ValidationMessage For="@(() => __parameter.fdtmEnd)" />
+                                            <div class="fld">
+                                                <InputDate @bind-Value="__parameter.fdtmEnd" class="date" />
+                                                <ValidationMessage For="@(() => __parameter.fdtmEnd)" />
+                                            </div>
                                         </div>
                                     </div>
 
@@ -139,9 +162,10 @@
                                     <button class="btn btn-secondary border-0" type="button" @onclick="ResetUserProperties">Discard</button>
                                 </div>
 
+                              </div>
                             </div>
 
-                            <div class="col-lg-5 review-col">
+                            <div class="de-side review-col">
                                 <InfoCard Model="@__parameter"
                                           Title="Review user"
                                           Subtitle="Check the details before you save"
@@ -157,7 +181,7 @@
 
 
 
-                    <div class="mt-5">
+                    <div style="margin-top: 2.75rem;">
                         <Table TItem="UserModel"
                                Items="VisibleUsers"
                                OnRowClick="SelectedUser"
@@ -210,76 +234,51 @@
                     <SubTabs Id="addpermission" Label="Add Permission">
                         <Content>
 
-                        <table class="table table-sm mt-3">
-                            <thead class="table-header-small">
-                                <tr>
-                                    <th>Roles</th>
-                                    <th>Permissions</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            @foreach (var item in __parameterPermission)
+                        @* Step 1: pick a role. Step 2: switch on the permissions it should get (same data as before: one row per role + permission). *@
+                        <div class="perm-grid">
+
+                            <div class="perm-card">
+                                <h3>1 · Choose a role</h3>
+                                <p>Permissions are given to a role.</p>
+                                @foreach (var r in PermissionRoles)
                                 {
-                                    <tr>
-                                        <td>
-                                            <InputSelect class="form-control"
-                                                         @bind-Value="item.flngRoleKey"
-                                                         TValue="int?">
-                                                <option value=""></option>
-                                                @foreach (var r in PermissionRoles)
-                                                {
-                                                    <option value="@r.Key">@r.Name</option>
-                                                }
-                                            </InputSelect>
-                                        </td>
-                                        <td>
-                                            <InputSelect class="form-control"
-                                                         @bind-Value="item.flngPermissionKey"
-                                                         TValue="int?">
-                                                <option value=""></option>
-                                                @foreach (var r in StaticDataService.GetPermissions())
-                                                {
-                                                    <option value="@r.Key">@r.Description</option>
-                                                }
-                                            </InputSelect>
-                                        </td>
-
-                                        <td class="text-end" style="white-space: nowrap; width: 1px;">
-                                            <button class="btn btn-sm btn-success me-1"
-                                                    @onclick="() => AddRow()">
-                                                <span class="fs-5">+</span>
-                                            </button>
-                                            <button class="btn btn-sm btn-danger"
-                                                    @onclick="() => RemoveRow(item)">
-                                                ✕
-                                            </button>
-                                        </td>
-                                    </tr>
+                                    <button type="button" class="perm-role @(__permRole == r.Key ? "on" : "")" @onclick="() => PickRole(r.Key)">
+                                        <b>@r.Name</b>
+                                        <small>@GrantedCount(r.Key) permissions</small>
+                                    </button>
                                 }
-                            </tbody>
-                        </table>
-                        <div class="section-header d-flex justify-content-between align-items-center">
-
-                            <div class="d-flex align-items-center">
                             </div>
 
-                            <div>
-                                <button class="btn btn-success"
-                                        type="button"
-                                        disabled="@__isSubmittingPermissions"
-                                        @onclick="SavePermission">
+                            <div class="perm-card">
+                                <h3>2 · Pick permissions to add</h3>
+                                <p>Switch on the ones this role should have.</p>
 
-                                   
-                                        <span>Save Permission</span>
-                                   
-                                </button>
+                                <input class="input perm-search" placeholder="Search permissions . . ." aria-label="Search permissions"
+                                       @bind="__permSearch" @bind:event="oninput" />
 
-                                <button class="btn btn-secondary border-0"
-                                        type="button"
-                                        @onclick="ResetProperties">
-                                    Discard
-                                </button>
+                                <div class="perm-list">
+                                    @foreach (var perm in FilteredPermissionChoices)
+                                    {
+                                        var granted = IsGranted(perm.Key);
+                                        var on = granted || __selectedPerms.Contains(perm.Key);
+                                        <button type="button" class="perm-item @(on ? "on" : "")" disabled="@(granted || __permRole is null)"
+                                                @onclick="() => TogglePerm(perm.Key)">
+                                            <span class="perm-sw"></span>
+                                            <span>
+                                                <b>@perm.Name</b>
+                                                <small>@(granted ? "Already granted" : perm.Description)</small>
+                                            </span>
+                                        </button>
+                                    }
+                                </div>
+
+                                <div class="perm-foot">
+                                    <span>@__selectedPerms.Count @(__selectedPerms.Count == 1 ? "permission" : "permissions") selected@(RoleLabel)</span>
+                                    <div>
+                                        <button class="btn btn-secondary border-0" type="button" @onclick="ResetProperties">Discard</button>
+                                        <button class="btn btn-success" type="button" disabled="@__isSubmittingPermissions" @onclick="SaveSelectedPermissions">Save permission</button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         </Content>
@@ -612,6 +611,51 @@
 
     #endregion
 
+    #region Permission picker (Add Permission tab)
+
+    /// <summary>The role being edited, the switched-on permissions and the search text.</summary>
+    private int? __permRole;
+    private readonly HashSet<int> __selectedPerms = [];
+    private string __permSearch = string.Empty;
+
+    private string RoleLabel => __permRole is null ? "" : $" for {StaticDataService.GetRoles().FirstOrDefault(r => r.Key == __permRole)?.Name}";
+
+    private void PickRole(int key)
+    {
+        __permRole = key;
+        __selectedPerms.Clear();
+    }
+
+    /// <summary>How many permissions the role already has.</summary>
+    private int GrantedCount(int roleKey) => __permissionModel.Count(p => p.flngRoleKey == roleKey);
+
+    private bool IsGranted(int permissionKey) =>
+        __permRole is not null && __permissionModel.Any(p => p.flngRoleKey == __permRole && p.flngPermissionKey == permissionKey);
+
+    private void TogglePerm(int key)
+    {
+        if (!__selectedPerms.Remove(key)) __selectedPerms.Add(key);
+    }
+
+    private IEnumerable<Permission> FilteredPermissionChoices =>
+        StaticDataService.GetPermissions().Where(x =>
+            string.IsNullOrWhiteSpace(__permSearch)
+            || x.Name.Contains(__permSearch, StringComparison.OrdinalIgnoreCase)
+            || x.Description.Contains(__permSearch, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Turns the picker into the usual role + permission rows and reuses the existing save (all its checks stay).</summary>
+    private async Task SaveSelectedPermissions()
+    {
+        __parameterPermission = __selectedPerms
+            .Select(k => new PermissionDataTransferObject { flngRoleKey = __permRole, flngPermissionKey = k })
+            .ToList();
+        if (__parameterPermission.Count == 0) AddRow();   // keeps the "required" message for an empty choice
+
+        await SavePermission();
+    }
+
+    #endregion
+
     #region Permission Actions
 
     private void AddRow() => __parameterPermission.Add(new PermissionDataTransferObject());
@@ -747,6 +791,10 @@
 
         __permissionKey = 0;
         __roleKey = 0;
+
+        __permRole = null;
+        __selectedPerms.Clear();
+        __permSearch = string.Empty;
     }
 
     /// <summary>Shows / hides the "delete permission" confirmation dialog.</summary>

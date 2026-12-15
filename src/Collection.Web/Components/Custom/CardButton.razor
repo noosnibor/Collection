@@ -1,24 +1,31 @@
-@* CardButton – a large clickable tile used on the portal home page (one per church / application). *@
+@* CardButton – compact application tile used on the portal home page (one per church / application).
+   Small enough that many applications fit on one screen: a gradient initials badge, the name,
+   a one-line description and an arrow that appears on hover. *@
 
-<a class="app-card" href="@NavigateTo" style="--card-accent: @AccentColor;">
-    <span class="app-card__art" aria-hidden="true">
-        @((MarkupString)Icons.Get("plus", "currentColor", 220))
+<a class="app-card" href="@NavigateTo" title="@Title"
+   style="--card-a: @AccentColor; --card-b: @(AccentColor2 ?? AccentColor);">
+    <span class="app-card__mark" aria-hidden="true">@DisplayInitials</span>
+
+    <span class="app-card__text">
+        <span class="app-card__title">@Title</span>
+        <span class="app-card__subtitle">@Subtitle</span>
     </span>
 
-    <span class="app-card__cta">
-        @(string.IsNullOrWhiteSpace(BadgeText) ? "Sign in" : BadgeText)
-        @((MarkupString)Icons.Get("arrow-right", "currentColor", 16))
-    </span>
+    @if (!string.IsNullOrWhiteSpace(BadgeText))
+    {
+        <span class="app-card__badge">@BadgeText</span>
+    }
 
-    <h3 class="app-card__title">@Title</h3>
-    <p class="app-card__subtitle">@Subtitle</p>
+    <span class="app-card__go" aria-hidden="true">
+        @((MarkupString)Icons.Get("arrow-right", "currentColor", 13))
+    </span>
 </a>
 
 @code {
     /// <summary>Card heading.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 
-    /// <summary>Line of text under the heading.</summary>
+    /// <summary>Line of text under the heading (shown on one line, cut with "…" when long).</summary>
     [Parameter, EditorRequired] public string Subtitle { get; set; } = string.Empty;
 
     /// <summary>Ignored – the tile no longer uses a remote photo (kept for source compatibility).</summary>
@@ -27,10 +34,22 @@
     /// <summary>Route or URL the card navigates to.</summary>
     [Parameter] public string NavigateTo { get; set; } = "#";
 
-    /// <summary>CSS colour for the icon tile (hex, rgb, hsl, var…). Defaults to the theme accent.</summary>
+    /// <summary>Start colour of the badge gradient (hex, rgb, hsl, var…). Defaults to the theme accent.</summary>
     [Parameter] public string AccentColor { get; set; } = "var(--accent)";
+
+    /// <summary>End colour of the badge gradient. Defaults to <see cref="AccentColor"/>.</summary>
+    [Parameter] public string? AccentColor2 { get; set; }
+
+    /// <summary>Text in the badge (1–3 characters). Defaults to the initials of the first two words of the title.</summary>
+    [Parameter] public string? Initials { get; set; }
 
     /// <summary>Optional short badge label (e.g. "New", "Beta").</summary>
     [Parameter] public string? BadgeText { get; set; }
 
+    private string DisplayInitials => !string.IsNullOrWhiteSpace(Initials)
+        ? Initials!
+        : string.Concat(Title.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                             .Where(w => char.IsLetterOrDigit(w[0]))
+                             .Take(2)
+                             .Select(w => char.ToUpperInvariant(w[0])));
 }

@@ -11,7 +11,7 @@
 
 @* ==========================================================================
    MainLayout – the application shell shown to signed-in users.
-   Windows 11 style: navigation sidebar on the left, a translucent top bar,
+   Navigation sidebar on the left, a translucent top bar (breadcrumb, search, profile),
    and the page content in a scrolling area. Works in light and dark mode.
    ========================================================================== *@
 
@@ -20,24 +20,43 @@
     @* Mobile only: dark scrim behind the slide-in sidebar *@
     <div class="nav-scrim" @onclick="CloseNav"></div>
 
-    <NavMenu UserName="@Session.FullName"
-             AppName="@Session.Role"
-             Items="@__menuItems" />
+    <NavMenu Items="@__menuItems" />
 
     <main>
-        @* ---------------- Top bar ---------------- *@
+        @* ---------------- Top bar: breadcrumb, module search, theme and profile ---------------- *@
         <header class="ml-topbar">
             <div class="ml-topbar__left">
                 <button type="button" class="ml-iconbtn ml-hamburger" aria-label="Open navigation" @onclick="ToggleNav">
                     @((MarkupString)Icons.Get("menu", "currentColor", 20))
                 </button>
 
-                <span class="ml-brand-mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-                        <path d="M12 3v18M6 9h12" />
-                    </svg>
-                </span>
-                <h1 class="ml-topbar__title">WAFIF <span>Collection Management</span></h1>
+                <nav class="ml-crumbs" aria-label="Breadcrumb">
+                    <span>Home</span>
+                    <span class="ml-crumbs__sep">/</span>
+                    <strong>@CurrentPageLabel</strong>
+                </nav>
+            </div>
+
+            @* Quick module search: type a module name, pick a result (or press Enter for the first). *@
+            <div class="ml-search">
+                @((MarkupString)Icons.Get("search", "currentColor", 16))
+                <input type="text"
+                       placeholder="Search modules…"
+                       aria-label="Search modules"
+                       autocomplete="off"
+                       @bind="__search"
+                       @bind:event="oninput"
+                       @onkeydown="OnSearchKey" />
+
+                @if (SearchResults.Count > 0)
+                {
+                    <div class="ml-search__results" role="listbox">
+                        @foreach (var hit in SearchResults)
+                        {
+                            <a class="ml-search__item" href="@hit.Href" role="option">@hit.Label</a>
+                        }
+                    </div>
+                }
             </div>
 
             <div class="ml-topbar__right">
@@ -58,6 +77,11 @@
                                 title="@Session.FullName"
                                 @onclick="ToggleProfile">
                             <span class="avatar-initial rounded-circle">@Session.GetClaim(PortalClaims.ProfileInitials)</span>
+                            <span class="ml-profile__text">
+                                <strong>@Session.FullName</strong>
+                                <small>@Session.Role · @Session.LocationKey</small>
+                            </span>
+                            @((MarkupString)Icons.Get("chevron-down", "currentColor", 15))
                         </button>
 
                         <div class="profile-dropdown @(__profileOpen ? "show" : "")" role="menu">
@@ -104,6 +128,7 @@
     private bool __profileOpen;
     private bool __timeReady;
     private bool __navOpen;
+    private string __search = string.Empty;
 
     /// <summary>
     /// Sidebar entries. Each one names the permission policy that decides whether it is shown,
@@ -124,6 +149,42 @@
         new() { Label = "User Module",            Href = "/user",                        SvgPath = "user-check",  RequiredPolicy = "User.View" },
         new() { Label = "Snapshot",               Href = "/SNPV8K3M",                    SvgPath = "video",       RequiredPolicy = "Snapshot.View" }
     ];
+
+    #endregion
+
+    #region Top bar helpers
+
+    /// <summary>Name of the current module for the breadcrumb ("Dashboard", "Data Entry", ...).</summary>
+    private string CurrentPageLabel
+    {
+        get
+        {
+            var path = "/" + NavManager.ToBaseRelativePath(NavManager.Uri).Split('?', '#')[0].TrimEnd('/');
+            var match = __menuItems.FirstOrDefault(i => path.Equals(i.Href, StringComparison.OrdinalIgnoreCase)
+                                                     || path.StartsWith(i.Href + "/", StringComparison.OrdinalIgnoreCase));
+            return match?.Label ?? "Dashboard";
+        }
+    }
+
+    /// <summary>Menu entries matching the search text (at most six). Pages still enforce their own permissions.</summary>
+    private List<NavMenu.SidebarItem> SearchResults =>
+        string.IsNullOrWhiteSpace(__search)
+            ? []
+            : __menuItems.Where(i => i.Label.Contains(__search.Trim(), StringComparison.OrdinalIgnoreCase)).Take(6).ToList();
+
+    /// <summary>Enter opens the first match; Escape clears the search.</summary>
+    private void OnSearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && SearchResults.FirstOrDefault() is { } first)
+        {
+            __search = string.Empty;
+            NavManager.NavigateTo(first.Href);
+        }
+        else if (e.Key == "Escape")
+        {
+            __search = string.Empty;
+        }
+    }
 
     #endregion
 
@@ -209,6 +270,7 @@
     {
         __navOpen = false;
         __profileOpen = false;
+        __search = string.Empty;
         _ = InvokeAsync(StateHasChanged);
     }
 

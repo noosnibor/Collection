@@ -86,3 +86,17 @@
     font-size: 14px;
     color: var(--text-3);
 }
+
+/* Portal theme: soft grey rounded search field (rem sizes follow --ui-scale) */
+.search-box {
+    height: 2.6389rem;
+    padding: 0 0.8333rem;
+    background: var(--surface);
+    border-color: var(--field-border);      /* visible slate border (tokens in app.css) */
+    border-radius: 0.6944rem;
+}
+
+    .search-box.open { background: var(--surface); border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18); }
+
+.search-input { font-size: 0.9028rem; }
+.search-dropdown { border-radius: 0.6944rem; }

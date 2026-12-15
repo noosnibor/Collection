@@ -1,4 +1,4 @@
-/* Toast – Windows 11 style notification (theme aware) */
+/* Toast – portal theme: rounded card, soft shadow, gradient icon badge, accent edge. Theme aware. */
 
 .app-toast-wrapper {
     position: fixed;
@@ -10,6 +10,9 @@
 }
 
 .app-toast {
+    --t-c: var(--accent);
+    --t-c2: #7c3aed;
+    --t-glow: rgba(99, 102, 241, 0.35);
     position: relative;
     display: flex;
     overflow: hidden;
@@ -17,35 +20,53 @@
     color: var(--text);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-3);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(30, 41, 90, 0.14), 0 2px 6px rgba(30, 41, 90, 0.07);
 }
 
-.app-toast--enter { animation: toast-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.app-toast--success { --t-c: #10b981; --t-c2: #059669; --t-glow: rgba(16, 185, 129, 0.35); }
+.app-toast--warning { --t-c: #f59e0b; --t-c2: #f97316; --t-glow: rgba(245, 158, 11, 0.35); }
+.app-toast--danger  { --t-c: #ef4444; --t-c2: #e11d48; --t-glow: rgba(239, 68, 68, 0.35); }
+.app-toast--primary, .app-toast--info { --t-c: #3b82f6; --t-c2: #7c3aed; }
+
+.app-toast--enter { animation: toast-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .app-toast--exit  { animation: toast-out 0.28s ease-in both; }
 
-@keyframes toast-in  { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
-@keyframes toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(24px); } }
+@keyframes toast-in  { from { opacity: 0; transform: translateX(32px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(32px) scale(0.97); } }
 
-.app-toast__bar { flex-shrink: 0; width: 4px; }
-.app-toast__bar--success { background: var(--success); }
-.app-toast__bar--warning { background: var(--warning-solid); }
-.app-toast__bar--danger  { background: var(--danger); }
-.app-toast__bar--primary, .app-toast__bar--info { background: var(--accent); }
+.app-toast__bar { flex-shrink: 0; width: 3px; background: var(--t-c); }
 
-.app-toast__body { flex: 1; min-width: 0; padding: 12px 14px 14px; }
+.app-toast__body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 34px 1fr auto;
+    grid-template-areas: "icon label close" "icon message message";
+    column-gap: 12px;
+    align-items: start;
+    padding: 14px 14px 17px;
+}
 
-.app-toast__header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+/* header wrapper is flattened so icon/label/close join the body grid */
+.app-toast__header { display: contents; }
 
-.app-toast__icon { display: inline-flex; }
-.app-toast__icon--success { color: var(--success); }
-.app-toast__icon--warning { color: var(--warning-solid); }
-.app-toast__icon--danger  { color: var(--danger); }
-.app-toast__icon--primary, .app-toast__icon--info { color: var(--accent); }
+.app-toast__icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--t-c), var(--t-c2));
+    border-radius: 10px;
+    box-shadow: 0 4px 10px var(--t-glow);
+}
 
-.app-toast__label { flex: 1; font-size: 13px; font-weight: 600; }
+.app-toast__label { grid-area: label; align-self: center; font-size: 13.5px; font-weight: 700; color: var(--text); }
 
 .app-toast__close {
+    grid-area: close;
     display: grid;
     place-items: center;
     width: 24px;
@@ -54,31 +75,21 @@
     color: var(--text-3);
     background: transparent;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: 8px;
     cursor: pointer;
 }
 
     .app-toast__close:hover { color: var(--text); background: var(--surface-3); }
 
-.app-toast__message { font-size: 13.5px; line-height: 1.4; color: var(--text-2); word-break: break-word; }
-
-/* Progress bar - disabled (see Toast.razor). Uncomment to bring it back.
-.app-toast__progress {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 3px;
-    width: 100%;
-    transform-origin: left;
-    animation-name: toast-progress;
-    animation-timing-function: linear;
-    animation-fill-mode: forwards;
+.app-toast__message {
+    grid-area: message;
+    margin-top: 2px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--text-2);
+    word-break: break-word;
 }
 
-.app-toast__progress--success { background: var(--success); }
-.app-toast__progress--warning { background: var(--warning-solid); }
-.app-toast__progress--danger  { background: var(--danger); }
-.app-toast__progress--primary, .app-toast__progress--info { background: var(--accent); }
-
-@keyframes toast-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-*/
+@media (prefers-reduced-motion: reduce) {
+    .app-toast--enter, .app-toast--exit { animation-duration: 0.01ms; }
+}

@@ -252,3 +252,13 @@
     .pivot__table tbody tr.is-total td:first-child {
         background: var(--raise);
     }
+
+/* ==========================================================================
+   Portal theme: bordered white card like the other result tables. Appended last so it wins.
+   ========================================================================== */
+.pivot { border: 1px solid #cbd5e1; border-radius: 1rem; box-shadow: none; }
+.pivot__accent { display: none; }                 /* the coloured top line is not part of the new look */
+
+/* location pills */
+.pivot__tab { border: 0; border-radius: 0.5556rem; background: #eef0f4; }
+.pivot__tab--on { color: #fff; background: #4f46e5; box-shadow: none; }

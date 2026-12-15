@@ -1,4 +1,5 @@
-/* Hero – landing shell (theme aware): translucent top bar over a blue banner. */
+/* Hero – landing shell (theme aware): translucent top bar over a gradient banner.
+   Colours come from CSS variables (--hero-*, --portal-*) so light / dark themes just swap values. */
 
 .hero-page { min-height: 100vh; color: var(--text); background: var(--bg); }
 
@@ -13,7 +14,7 @@
     /* Sign-in pages: the blue banner reaches halfway down the card (card is ~556px tall) */
     .hero-banner.is-compact { height: 424px; }
 
-    /* soft diagonal highlight on the left, like the reference */
+    /* soft diagonal highlight on the left */
     .hero-banner::before {
         content: "";
         position: absolute;
@@ -58,7 +59,7 @@
 .hero-bar__actions { display: flex; align-items: center; gap: 16px; }
 .hero-user { font-size: 13.5px; color: #fff; }
 
-/* the theme button sits on the blue bar: white outline circle */
+/* the theme button sits on the coloured bar: white outline circle */
 .hero-bar__actions ::deep .tt-button {
     width: 38px;
     height: 38px;
@@ -95,3 +96,163 @@
 /* ---------- body ---------- */
 .hero-body { position: relative; z-index: 1; }
     .hero-body.is-overlap { margin-top: -334px; }
+
+/* ==========================================================================
+   Portal home variant (.is-portal): short blue→violet mesh banner, dot grid,
+   left-aligned title. The applications panel overlaps its bottom edge.
+   ========================================================================== */
+.hero-banner.is-portal {
+    height: auto;
+    padding-bottom: 170px;
+    background:
+        radial-gradient(600px 300px at 15% 10%, var(--portal-hero-3), transparent 60%),
+        radial-gradient(700px 360px at 85% 0%, var(--portal-hero-2), transparent 60%),
+        linear-gradient(120deg, var(--portal-hero-1), var(--portal-hero-2));
+}
+
+    .hero-banner.is-portal::before { display: none; }
+
+    .hero-banner.is-portal::after {
+        background-image: radial-gradient(rgba(255, 255, 255, .12) 1px, transparent 1px);
+        background-size: 22px 22px;
+        -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%);
+        mask-image: linear-gradient(180deg, #000, transparent 85%);
+    }
+
+    .hero-banner.is-portal .hero-bar {
+        position: relative;
+        background: transparent;
+        border-bottom: 0;
+        backdrop-filter: none;
+    }
+
+    .hero-banner.is-portal .hero-bar__inner { max-width: 1232px; height: 68px; }
+
+    .hero-banner.is-portal .hero-brand__mark {
+        width: 32px;
+        height: 32px;
+        color: #fff;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, .18);
+        border: 1px solid rgba(255, 255, 255, .3);
+    }
+
+    .hero-banner.is-portal .hero-bar__actions ::deep .tt-button {
+        width: 36px;
+        height: 36px;
+        background: rgba(255, 255, 255, .14);
+        border-color: rgba(255, 255, 255, .3);
+    }
+
+    .hero-banner.is-portal .hero-title-block {
+        height: auto;
+        max-width: 1232px;
+        margin: 0 auto;
+        padding: 70px 24px 0;
+        align-items: center;
+        text-align: center;
+    }
+
+    .hero-banner.is-portal .hero-title {
+        margin-top: 0;
+        font-size: clamp(26px, 4vw, 34px);
+        font-weight: 750;
+        letter-spacing: -0.025em;
+        text-shadow: none;
+    }
+
+    .hero-banner.is-portal .hero-subtitle { margin-top: 6px; font-size: 15px; opacity: .85; }
+
+.hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    border: 1px solid rgba(255, 255, 255, .25);
+}
+
+.hero-eyebrow__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 3px rgba(74, 222, 128, .3);
+}
+
+/* Portal banner with a photo: the photo is the background, the gradient is an overlay on top
+   (opacity from Portal:HeroOverlayOpacity) so the white text stays readable. */
+.hero-banner.is-portal.has-photo { background: var(--portal-hero-1); }
+.hero-banner.is-portal.has-photo.fit-cover,
+.hero-banner.is-portal.has-photo.fit-cover-top,
+.hero-banner.is-portal.has-photo.fit-cover-bottom { background: var(--portal-hero-1) var(--hero-photo) center / cover no-repeat; }
+.hero-banner.is-portal.has-photo.fit-cover-top { background-position: center top; }
+.hero-banner.is-portal.has-photo.fit-cover-bottom { background-position: center 85%; }
+
+    .hero-banner.is-portal.has-photo::before {
+        display: block;
+        inset: 0;
+        left: 0; top: 0;
+        width: 100%; height: 100%;
+        clip-path: none;
+        z-index: 1;
+        opacity: var(--hero-overlay, .62);
+        background:
+            radial-gradient(600px 300px at 15% 10%, var(--portal-hero-3), transparent 60%),
+            radial-gradient(700px 360px at 85% 0%, var(--portal-hero-2), transparent 60%),
+            linear-gradient(120deg, var(--portal-hero-1), var(--portal-hero-2));
+    }
+
+/* fit-contain: blurred copy fills the banner, the sharp photo sits centred above the panel overlap
+   (52px, see .portal-main) and fades into the blur on the left and right. */
+.hero-photo-blur {
+    position: absolute;
+    inset: -30px;
+    z-index: 0;
+    background: var(--hero-photo) center / cover no-repeat;
+    filter: blur(18px) saturate(1.1);
+}
+
+.hero-photo-fit {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    bottom: 52px;
+    left: 50%;
+    height: calc(100% - 52px);
+    width: auto;
+    max-width: 100%;
+    transform: translateX(-50%);
+    object-fit: contain;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+}
+
+/* fit-fade: uses .hero-photo-fit above without the blurred copy (the gradient shows at the sides). */
+/* fit-right: photo fills the right ~62% and fades into the gradient; title is left-aligned. */
+.hero-banner.is-portal.fit-right .hero-photo-fit {
+    left: auto;
+    right: 0;
+    bottom: 0;
+    height: 100%;
+    width: 62%;
+    max-width: none;
+    transform: none;
+    object-fit: cover;
+    object-position: right center;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%);
+    mask-image: linear-gradient(90deg, transparent, #000 40%);
+}
+
+.hero-banner.is-portal.fit-right .hero-title-block {
+    align-items: flex-start;
+    text-align: left;
+}
+
+@media (max-width: 700px) {
+    .hero-banner.is-portal.fit-right .hero-photo-fit { width: 100%; }
+}

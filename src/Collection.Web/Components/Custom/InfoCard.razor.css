@@ -60,3 +60,33 @@
     .rv-foot code { font-family: Consolas, ui-monospace, monospace; font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ==========================================================================
+   Portal theme, clean variant: a flat review panel – no box, thin gradient progress,
+   quiet label/value rows and a plain large figure. Appended last so it wins over the
+   base rules above. Sizes are rem so they follow --ui-scale.
+   ========================================================================== */
+.rv { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+
+.rv-head { gap: 0.5rem; padding: 0.2778rem 0 0.4167rem; }
+.rv-icon, .rv-tick { display: none; }                 /* plain text header and rows */
+.rv-title { font-size: 0.9722rem; font-weight: 650; }
+.rv-subtitle { font-size: 0.8681rem; color: var(--text-3); }
+
+.rv-progress { height: 0.2778rem; border-radius: 999px; }
+    .rv-progress i { border-radius: 999px; background: linear-gradient(90deg, #3b4fd8, #6d4bd1); }
+
+.rv-chip { padding: 0; background: none; font-size: 0.8333rem; font-weight: 500; }
+.rv-count { font-size: 0.8333rem; color: var(--text-3); }
+
+.rv-group { padding: 0.25rem 0; border-top: 0; }
+.rv-group-title { font-size: 0.7639rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.rv-row { padding: 0.5625rem 0; font-size: 0.8681rem; }
+    .rv-row dt { color: var(--text-3); }
+
+/* converted amount: plain figure under a hairline */
+.rv-highlight { margin: 0.8333rem 0 0; padding: 1.1111rem 0 0; background: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+    .rv-highlight small { font-size: 0.7639rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+    .rv-highlight b { font-size: 1.8056rem; letter-spacing: -0.03em; }
+
+.rv-foot { padding: 0.8333rem 0 0; border-top: 0; font-size: 0.7986rem; }

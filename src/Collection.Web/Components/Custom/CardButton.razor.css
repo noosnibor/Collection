@@ -1,68 +1,106 @@
-/* CardButton – application tile: gradient "photo" with the title over a dark fade. */
+/* CardButton – compact application tile (theme aware). */
 
 .app-card {
     position: relative;
     display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 308px;
-    padding: 22px;
-    overflow: hidden;
-    isolation: isolate;
-    color: #fff;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 14px;
+    color: var(--text);
     text-decoration: none;
-    border-radius: 10px;
-    box-shadow: none;
-    background:
-        radial-gradient(520px 320px at 85% 0%, rgba(232, 176, 48, .42), transparent 60%),
-        linear-gradient(135deg, #46566a, #243448 55%, #101c2c);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    background: var(--surface);
+    border: 1px solid var(--portal-card-border);
+    border-radius: 14px;
+    box-shadow: var(--portal-card-shadow);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
-
-    /* dark fade so the white text always has contrast */
-    .app-card::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, .72) 100%);
-    }
 
     .app-card:hover {
-        color: #fff;
+        color: var(--text);
         text-decoration: none;
         transform: translateY(-2px);
-        box-shadow: none;
+        border-color: var(--accent-soft-border);
+        box-shadow: var(--portal-card-shadow-hover);
     }
 
-    .app-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .app-card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
-.app-card__art {
-    position: absolute;
-    right: -18px;
-    top: -10px;
-    z-index: -1;
-    opacity: .16;
+.app-card__mark {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #fff;
+    border-radius: 13px;
+    background: linear-gradient(135deg, var(--card-a), var(--card-b));
+    box-shadow: 0 6px 14px -4px var(--card-a);
 }
-    .app-card__art ::deep svg { stroke-width: 1.2; }
 
-.app-card__cta {
+.app-card__text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    padding-right: 14px;
+}
+
+.app-card__title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.3;
+}
+
+.app-card__subtitle {
+    margin-top: 2px;
+    overflow: hidden;
+    font-size: 12.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.app-card__badge {
     position: absolute;
-    top: 18px;
-    right: 18px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    font-size: 13px;
+    bottom: 8px;
+    right: 10px;
+    padding: 1px 8px;
+    font-size: 11px;
     font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
     border-radius: 999px;
-    background: rgba(255, 255, 255, .18);
-    backdrop-filter: blur(4px);
 }
-    .app-card__cta ::deep svg { transition: transform 0.15s ease; }
 
-.app-card:hover .app-card__cta ::deep svg { transform: translateX(3px); }
+/* arrow that slides in on hover / keyboard focus */
+.app-card__go {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: #fff;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--card-a), var(--card-b));
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
 
-.app-card__title { margin: 0; color: #fff; font-size: 21px; font-weight: 700; line-height: 1.2; }
-.app-card__subtitle { margin: 5px 0 0; font-size: 14.5px; opacity: .92; }
+.app-card:hover .app-card__go,
+.app-card:focus-visible .app-card__go { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .app-card, .app-card__go { transition: none; }
+    .app-card:hover { transform: none; }
+}

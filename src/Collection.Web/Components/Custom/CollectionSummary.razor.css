@@ -1,27 +1,83 @@
-/* One panel: total band on top, three stacked-bar breakdowns below. Colours come from --chart-* tokens. */
-.sb-wrap { margin-top: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+/* ==========================================================================
+   CollectionSummary – "mini dashboard": ONE card split into four columns
+   (total + breakdown by collection type, currency, payment type).
+   Colours come from --chart-* tokens. Sizes are rem so they follow --ui-scale.
+   ========================================================================== */
 
-.sb-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 22px; border-bottom: 1px solid var(--border); background: var(--surface-2); border-left: 4px solid var(--accent); }
-.sb-top small { display: block; font-size: 12.5px; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
-.sb-top b { font-size: 28px; font-variant-numeric: tabular-nums; color: var(--text); }
-.sb-top b span { font-size: 14px; color: var(--text-3); margin-right: 6px; font-weight: 600; }
-.sb-top p { margin: 0; text-align: right; font-size: 13px; color: var(--text-2); }
+.sb-wrap {
+    display: grid;
+    grid-template-columns: 1.3fr repeat(3, 1fr);
+    margin: 0 0 1.5278rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+}
 
-.sb-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
-.sb-g { padding: 16px 22px; border-right: 1px solid var(--border); min-width: 0; }
-.sb-g:last-child { border-right: 0; }
-.sb-g h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--text-2); }
-.sb-bar { display: flex; height: 10px; border-radius: 2px; overflow: hidden; gap: 2px; margin-bottom: 12px; background: var(--surface-2); }
-.sb-bar u { display: block; height: 100%; }
-.sb-g ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.sb-g li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text); }
-.sb-g li i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.sb-g li b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sb-g li small { color: var(--text-3); }
-.sb-none { margin: 0; font-size: 13px; color: var(--text-3); }
+/* the wrapper of the three breakdowns is transparent so they join the grid */
+.sb-grid { display: contents; }
 
-@media (max-width: 900px) {
-    .sb-grid { grid-template-columns: 1fr; }
-    .sb-g { border-right: 0; border-bottom: 1px solid var(--border); }
-    .sb-g:last-child { border-bottom: 0; }
+.sb-top,
+.sb-g { min-width: 0; padding: 1.6667rem 2.0833rem; }
+
+/* hairline between the columns */
+.sb-g { border-left: 1px solid var(--border); }
+
+/* small uppercase labels */
+.sb-top small,
+.sb-g h4 {
+    margin: 0;
+    font-size: 0.7639rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-3);
+}
+
+/* ---------- Total ---------- */
+.sb-top b {
+    display: block;
+    margin-top: 0.4167rem;
+    font-size: 2.0833rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    /* gradient figure (falls back to the normal text colour where clip is unsupported) */
+    color: var(--text);
+    background: linear-gradient(135deg, #3b4fd8, #6d4bd1);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+    .sb-top b span { margin-right: 0.4167rem; font-size: 0.9028rem; font-weight: 600; -webkit-text-fill-color: var(--text-3); }
+
+/* record count, collection and date on one quiet line */
+.sb-top .sb-meta { display: flex; flex-wrap: wrap; margin-top: 0.4167rem; font-size: 0.8333rem; color: var(--text-3); }
+    .sb-top .sb-meta span + span::before { content: "\00b7"; margin: 0 0.4167rem; }
+
+/* ---------- Breakdowns: share bar + dotted rows, hairline between rows ---------- */
+.sb-bar { display: flex; gap: 3px; height: 0.4167rem; margin: 0.8333rem 0 0.4167rem; }
+    .sb-bar u { display: block; height: 100%; border-radius: 0.2083rem; }
+
+.sb-g ul { margin: 0; padding: 0; list-style: none; }
+
+.sb-g li { display: flex; align-items: flex-start; gap: 0.6944rem; padding: 0.6250rem 0; font-size: 0.8681rem; color: var(--text-2); }
+    .sb-g li + li { border-top: 1px solid var(--border); }
+    .sb-g li i { flex: none; width: 0.4861rem; height: 0.4861rem; margin-top: 0.4167rem; border-radius: 50%; }
+    .sb-g li b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+    /* original amount / rate line under the name */
+    .sb-g li small { display: block; margin-top: 0.1736rem; font-size: 0.7639rem; color: var(--text-3); }
+
+.sb-none { margin: 0.8333rem 0 0; font-size: 0.8333rem; color: var(--text-3); }
+
+@media (max-width: 1100px) {
+    .sb-wrap { grid-template-columns: 1fr 1fr; }
+    .sb-top { grid-column: 1 / -1; }
+    .sb-g { border-top: 1px solid var(--border); }
+    .sb-g:nth-child(odd) { border-left: 0; }
+}
+
+@media (max-width: 600px) {
+    .sb-wrap { grid-template-columns: 1fr; }
+    .sb-g { border-left: 0; }
 }

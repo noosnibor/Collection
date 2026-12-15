@@ -1,11 +1,29 @@
 @* Hero – full-page landing shell: top bar (brand + theme switch), a title block and a content slot.
-   Used by the portal home page. The old stock-photo cover was removed so the page is fast,
-   works offline and respects light / dark mode. *@
+   Two variants, chosen by whether Title is set:
+     • With a Title (portal home page, MainPage.razor): a short blue→violet gradient banner with a centred heading,
+       optionally over a photo (Portal:HeroImage in appsettings.json).
+     • Without a Title (ChangePassword.razor): the tall blue banner that the page's content card overlaps.
+   No external stock cover is used, so the page loads fast, works offline and follows light / dark mode. *@
+
+@inject IConfiguration Config
 
 <div class="hero-page">
 
-    @* Banner: translucent top bar over a blue gradient, with the title centred. *@
-    <section class="hero-banner @(string.IsNullOrWhiteSpace(Title) ? "is-compact" : null)">
+    @* Banner: translucent top bar over a gradient, with the title block below it.
+       CSS classes: is-portal / is-compact = variant; has-photo + fit-* = photo layout (see Fit below). *@
+    <section class="hero-banner @(string.IsNullOrWhiteSpace(Title) ? "is-compact" : "is-portal") @(PhotoUrl is null ? null : "has-photo fit-" + Fit)"
+             style="@PhotoStyle">
+        @if (PhotoUrl is not null && Fit == "contain")
+        {
+            @* Whole photo centred (never cropped) over a blurred, stretched copy of itself. *@
+            <div class="hero-photo-blur" aria-hidden="true"></div>
+            <img class="hero-photo-fit" src="@PhotoUrl" alt="" aria-hidden="true" />
+        }
+        else if (PhotoUrl is not null && (Fit == "fade" || Fit == "right"))
+        {
+            @* fade: whole photo centred, sides fade into the gradient. right: photo on the right, title on the left. *@
+            <img class="hero-photo-fit" src="@PhotoUrl" alt="" aria-hidden="true" />
+        }
         <header class="hero-bar">
             <div class="hero-bar__inner">
                 <div class="hero-brand">
@@ -26,6 +44,10 @@
         @if (!string.IsNullOrWhiteSpace(Title))
         {
             <div class="hero-title-block">
+                @if (!string.IsNullOrWhiteSpace(Eyebrow))
+                {
+                    <span class="hero-eyebrow"><span class="hero-eyebrow__dot"></span>@Eyebrow</span>
+                }
                 <h1 class="hero-title">@Title</h1>
                 @if (!string.IsNullOrWhiteSpace(Subtitle))
                 {
@@ -48,7 +70,14 @@
     /// <summary>Line of text under the heading.</summary>
     [Parameter] public string Subtitle { get; set; } = "";
 
-    /// <summary>Ignored – kept so existing markup that still passes an image keeps compiling.</summary>
+    /// <summary>Optional small label shown above the heading (e.g. "Secure access").</summary>
+    [Parameter] public string Eyebrow { get; set; } = "";
+
+    /// <summary>
+    /// Optional banner photo (site-relative path such as "/images/hero.jpg", or an http(s) URL).
+    /// When empty, Portal:HeroImage from appsettings.json is used; when that is empty too the plain gradient shows.
+    /// The blue→violet gradient is drawn on top of the photo (opacity = Portal:HeroOverlayOpacity).
+    /// </summary>
     [Parameter] public string? ImageUrl { get; set; }
 
     /// <summary>Name shown next to the logo in the top bar.</summary>
@@ -62,4 +91,49 @@
 
     /// <summary>The page body.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // Photo to show behind the banner, or null for the plain gradient.
+    // Only the portal (titled) banner shows a photo; pages without a Title keep the plain banner.
+    private string? PhotoUrl
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Title)) return null;
+            var url = (ImageUrl ?? Config["Portal:HeroImage"])?.Trim();
+            if (string.IsNullOrEmpty(url)) return null;
+            // accept "/path", "~/path" or http(s) URLs only; refuse anything that could break out of url('...')
+            if (url.StartsWith("~/")) url = url[1..];
+            if (!(url.StartsWith('/') || url.StartsWith("http://") || url.StartsWith("https://"))) return null;
+            if (url.StartsWith("//") || url.IndexOfAny(new[] { '\'', '"', '(', ')', '\\', ';', '<', '>' }) >= 0) return null;
+            return url;
+        }
+    }
+
+    // How the photo fills the banner (Portal:HeroImageFit); anything unknown falls back to cover-bottom:
+    //   cover-bottom (default) / cover / cover-top = cropped to fill, anchored low / centre / high;
+    //   contain = whole photo over a blurred copy; fade = whole photo with faded sides; right = photo on the right.
+    private static readonly string[] Fits = { "cover-bottom", "cover", "cover-top", "contain", "fade", "right" };
+
+    private string Fit
+    {
+        get
+        {
+            var f = Config["Portal:HeroImageFit"]?.Trim().ToLowerInvariant();
+            return f is not null && Array.IndexOf(Fits, f) >= 0 ? f : "cover-bottom";
+        }
+    }
+
+    // Inline CSS variables read by Hero.razor.css: the photo URL and the gradient overlay opacity (0–1, default 0.62).
+    // Invariant culture so "0.5" parses the same on every server locale.
+    private string? PhotoStyle
+    {
+        get
+        {
+            if (PhotoUrl is null) return null;
+            var opacity = double.TryParse(Config["Portal:HeroOverlayOpacity"],
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var o)
+                ? Math.Clamp(o, 0d, 1d) : 0.62;
+            return FormattableString.Invariant($"--hero-photo:url('{PhotoUrl}');--hero-overlay:{opacity}");
+        }
+    }
 }

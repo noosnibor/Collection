@@ -14,63 +14,65 @@
 <!-- Loading overlay shown while a record is being saved -->
 <Spinner IsVisible="@__isSaving" Message="Saving Location Record" />
 
-<!-- Page banner -->
+<!-- Page banner: plain title row; the chips show how many locations exist and how many are active -->
 <Banner Title="Location Management"
         Subtitle="Organize, track, and manage all locations in the system"
         BackgroundImage="@Theme.ImageBackground"
-        Alignment="left" />
+        Alignment="left">
+    <span class="page-banner__chip">@__locationModel.Count() @(__locationModel.Count() == 1 ? "location" : "locations")</span>
+    <span class="page-banner__chip">@__locationModel.Count(l => l.fblnActive) active</span>
+</Banner>
 
-<div class="card">
-    <div class="card-body">
-        <div class="row">
-            <div class="col-12">
+<div class="row">
+    <div class="col-12">
 
-                <!-- ===================== Location form ===================== -->
-                <EditForm Model="__locationParameter" OnValidSubmit="OnValidSubmit">
-                    <DataAnnotationsValidator />
+        <!-- ===================== Location form ===================== -->
+        <EditForm Model="__locationParameter" OnValidSubmit="OnValidSubmit">
+            <DataAnnotationsValidator />
+            <div class="de-layout">
+                <div class="de-main">
 
-                    <div class="row">
-                        <!-- Form fields -->
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="fw-semibold mb-1 label">Location Key</label>
-                                <InputText class="input" @bind-Value="__locationParameter.fstrLocation" MaxLength="3" />
-                                <ValidationMessage For="@(() => __locationParameter.fstrLocation)" />
+                    @* One card: a single section with hairline-separated actions as its footer (same as Data Entry). *@
+                    <div class="de-card">
+                        <FormSection Title="Location details" Description="The code, name and address of the location.">
+                            <div class="row g-3 mb-3">
+                                <div class="col-sm-4">
+                                    <label class="fw-semibold mb-2 label">Location key</label>
+                                    <div class="fld">
+                                        <InputText placeholder=" " class="input" @bind-Value="__locationParameter.fstrLocation" MaxLength="3" />
+                                        <ValidationMessage For="@(() => __locationParameter.fstrLocation)" />
+                                    </div>
+                                </div>
+                                <div class="col-sm-8">
+                                    <label class="fw-semibold mb-2 label">Location name</label>
+                                    <div class="fld">
+                                        <InputText placeholder=" " class="input" @bind-Value="__locationParameter.fstrDescription" />
+                                        <ValidationMessage For="@(() => __locationParameter.fstrDescription)" />
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="fw-semibold mb-2 label">Location address</label>
+                                    <div class="fld">
+                                        <InputText placeholder=" " class="input" @bind-Value="__locationParameter.fstrAddress" />
+                                        <ValidationMessage For="@(() => __locationParameter.fstrAddress)" />
+                                    </div>
+                                </div>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="fw-semibold mb-1 label">Location Name</label>
-                                <InputText class="input" @bind-Value="__locationParameter.fstrDescription" />
-                                <ValidationMessage For="@(() => __locationParameter.fstrDescription)" />
+                            <div class="checkbox d-flex align-items-center gap-2">
+                                <input class="formcheckinput" type="checkbox" id="chk-active" @bind="__locationParameter.fblnActive">
+                                <label class="formchecklabel mb-0 label" for="chk-active">Active</label>
                             </div>
+                        </FormSection>
 
-                            <div class="mb-3">
-                                <label class="fw-semibold mb-1 label">Location Address</label>
-                                <InputText class="input" @bind-Value="__locationParameter.fstrAddress" />
-                                <ValidationMessage For="@(() => __locationParameter.fstrAddress)" />
-                            </div>
-
-                            <div class="checkbox d-flex align-items-center gap-2 mb-4">
-                                <input class="formcheckinput" type="checkbox" @bind="__locationParameter.fblnActive">
-                                <label class="formchecklabel mb-0 label">Activate</label>
-                            </div>
-
-                            <!-- Action buttons -->
+                        @* ---------- Actions (permissions unchanged) ---------- *@
+                        <div class="form-actions">
                             @if (__isEditMode)
                             {
                                 <AuthorizeView Policy="Location.Update" Context="Collection">
                                     <Authorized>
-                                        <div class="row mt-auto">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <div class="d-flex gap-2">
-                                                    <button class="btn btn-warning text-white" type="submit">Update Record</button>
-                                                    <button class="btn btn-secondary border-0" type="button" @onclick="ResetProperties">
-                                                        Discard Record
-                                                    </button>
-                                                </div>
-                                                <div></div>
-                                            </div>
-                                        </div>
+                                        <button class="btn btn-warning text-white" type="submit">Update record</button>
+                                        <button class="btn btn-secondary border-0" type="button" @onclick="ResetProperties">Discard</button>
                                     </Authorized>
                                 </AuthorizeView>
                             }
@@ -78,72 +80,62 @@
                             {
                                 <AuthorizeView Policy="Location.Add" Context="Collection">
                                     <Authorized>
-                                        <div class="row mt-auto">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <div class="d-flex gap-2">
-                                                    <button class="btn btn-success" type="submit">Save Record</button>
-                                                    <button class="btn btn-secondary border-0" type="button" @onclick="ResetProperties">
-                                                        Discard Record
-                                                    </button>
-                                                </div>
-                                                <div></div>
-                                            </div>
-                                        </div>
+                                        <button class="btn btn-success" type="submit">Save record</button>
+                                        <button class="btn btn-secondary border-0" type="button" @onclick="ResetProperties">Discard</button>
                                     </Authorized>
                                 </AuthorizeView>
                             }
-
-                        </div>
-
-                        <!-- Live preview of the record being edited -->
-                        <div class="col-md-6">
-                            <InfoCard Model="@__locationParameter"
-                                      Title="Review Location"
-                                      Subtitle="Ensure that the data entered is correct before submitting"
-                                      Img="/img/location.png" />
                         </div>
                     </div>
-                </EditForm>
 
-                <!-- ===================== Location table ===================== -->
-                <div class="mt-5">
-                    <Table TItem="LocationModel"
-                           Items="__locationModel"
-                           Title="Locations"
-                           OnRowClick="SelectedLocation"
-                           SearchFilter="SearchLocation"
-                           AllowFiltering="true"
-                           HeaderBackgroundColor="@Theme.TableHeaderColor"
-                           ColumnSpan="5"
-                           IsInactive="@(u => !u.fblnActive)">
-
-                        <HeaderTemplate>
-                            <th>Location Code</th>
-                            <th>Location Name</th>
-                            <th>Location Address</th>
-                            <th>Status</th>
-                            <th>Created</th>
-                        </HeaderTemplate>
-
-                        <RowTemplate Context="location">
-                            <td>@location.fstrLocation</td>
-                            <td>@location.fstrDescription</td>
-                            <td class="text-muted">@location.fstrAddress</td>
-                            <td>
-                                <span class="badge @(location.fblnActive ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
-                                    @(location.fblnActive ? "Active" : "Inactive")
-                                </span>
-                            </td>
-                            <td class="text-muted">
-                                @LocalTime.ToLocal(location.fdtmWhen).ToString("MMM dd, yyyy hh:mm:ss tt")
-                            </td>
-                        </RowTemplate>
-
-                    </Table>
                 </div>
 
+                @* Live preview of the record being edited *@
+                <div class="de-side review-col">
+                    <InfoCard Model="@__locationParameter"
+                              Title="Review location"
+                              Subtitle="Check the details before you save"
+                              Img="/img/location.png" />
+                </div>
             </div>
+        </EditForm>
+
+        <!-- ===================== Location table (the table is the bordered card; no left title) ===================== -->
+        <div class="de-table-gap">
+            <Table TItem="LocationModel"
+                   Items="__locationModel"
+                   OnRowClick="SelectedLocation"
+                   SearchFilter="SearchLocation"
+                   AllowFiltering="true"
+                   HeaderBackgroundColor="@Theme.TableHeaderColor"
+                   ColumnSpan="5"
+                   IsInactive="@(u => !u.fblnActive)">
+
+                <HeaderTemplate>
+                    <th>Location Code</th>
+                    <th>Location Name</th>
+                    <th>Location Address</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                </HeaderTemplate>
+
+                <RowTemplate Context="location">
+                    <td>@location.fstrLocation</td>
+                    <td>@location.fstrDescription</td>
+                    <td class="text-muted">@location.fstrAddress</td>
+                    <td>
+                        <span class="badge @(location.fblnActive ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                            @(location.fblnActive ? "Active" : "Inactive")
+                        </span>
+                    </td>
+                    <td class="text-muted">
+                        @LocalTime.ToLocal(location.fdtmWhen).ToString("MMM dd, yyyy hh:mm:ss tt")
+                    </td>
+                </RowTemplate>
+
+            </Table>
         </div>
+
     </div>
 </div>
 
@@ -154,6 +146,7 @@
     /// <summary>The form model bound to the add / edit form.</summary>
     private LocationDataTransferObject __locationParameter = new();
 
+    /// <summary>Every location (shown in the table; also drives the header chips).</summary>
     private IEnumerable<LocationModel> __locationModel = [];
 
     /// <summary>True while a save is in progress (drives the spinner).</summary>
@@ -265,13 +258,10 @@
         if (string.IsNullOrWhiteSpace(searchText))
             return true;
 
-        return Contains(location.fstrLocation, searchText)
-            || Contains(location.fstrDescription, searchText)
-            || Contains(location.fstrAddress, searchText);
-    }
+        bool Has(string? value) => value?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true;
 
-    private static bool Contains(string? source, string searchText) =>
-        source?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false;
+        return Has(location.fstrLocation) || Has(location.fstrDescription) || Has(location.fstrAddress);
+    }
 
     #endregion
 

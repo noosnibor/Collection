@@ -61,3 +61,53 @@
     .page-banner { padding: 16px 16px 16px 20px; }
     .page-banner__title { font-size: 20px; }
 }
+
+/* ==========================================================================
+   Portal theme, clean variant: a plain title row (no box, no gradient) with the
+   actions as outlined chips on the right. Appended last so it wins over the rules above.
+   Sizes are rem so they follow --ui-scale.
+   ========================================================================== */
+.page-banner {
+    align-items: flex-end;
+    margin-top: -0.4167rem;          /* lift the header slightly towards the top bar */
+    margin-bottom: 1.9444rem;        /* breathing room before the content below */
+    padding: 0;
+    color: var(--text);
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+    .page-banner::before { display: none; }          /* the old left accent bar */
+
+.page-banner__eyebrow { color: var(--text-3); }
+
+/* BUG FIX safety: set the colour explicitly (the global h1 rule must not decide it) */
+.page-banner .page-banner__title {
+    font-size: 1.8056rem;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+    color: var(--text);
+}
+
+.page-banner .page-banner__subtitle { margin-top: 0.3472rem; font-size: 0.9028rem; color: var(--text-3); }
+
+/* the chips are written by the PAGE (child content), so scoped CSS needs ::deep to reach them */
+.page-banner__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6944rem; }
+
+/* outlined chips (collection number, date) */
+.page-banner__actions ::deep .page-banner__chip {
+    display: inline-flex;
+    align-items: center;
+    height: 2.0833rem;
+    padding: 0 0.9028rem;
+    font-size: 0.8333rem;
+    font-weight: 500;
+    color: var(--text-2);
+    background: var(--surface);
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+}
+
+:root[data-theme="dark"] .page-banner__actions ::deep .page-banner__chip { border-color: rgba(255, 255, 255, 0.22); }

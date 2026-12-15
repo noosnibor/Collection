@@ -1,0 +1,309 @@
+/* Sign in – Windows 11 lock-screen style: light, soft blurred backdrop, round avatar, frosted slim fields.
+   Class prefix "lk-" = lock screen. Dark theme overrides are at the bottom of the file. */
+
+/* ---------- page + backdrop ---------- */
+
+.lk-page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+    color: #0f172a;
+    background:
+        radial-gradient(800px 520px at 18% 12%, rgba(56, 189, 248, .45), transparent 62%),
+        radial-gradient(800px 560px at 88% 15%, rgba(167, 139, 250, .42), transparent 62%),
+        radial-gradient(700px 500px at 60% 105%, rgba(96, 165, 250, .38), transparent 62%),
+        radial-gradient(420px 340px at 4% 96%, rgba(244, 114, 182, .30), transparent 62%),
+        #eaf0fb;
+}
+
+    /* content sits above the frosted overlay below */
+    .lk-page > * { position: relative; z-index: 1; }
+
+    /* frosted layer that blurs the colour blobs of the page background */
+    .lk-page::before {
+        content: "";
+        position: absolute;
+        inset: -40px;
+        z-index: 0;
+        background: rgba(255, 255, 255, .35);
+        -webkit-backdrop-filter: blur(40px);
+        backdrop-filter: blur(40px);
+    }
+
+/* app name, top-left */
+.lk-app { position: absolute; top: 26px; left: 32px; z-index: 2; font-size: 17px; font-weight: 600; color: #0f172a; }
+
+/* centred block: avatar, title, form, back link */
+.lk-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+}
+
+.lk-avatar {
+    display: grid;
+    place-items: center;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    color: #334155;
+    background: rgba(255, 255, 255, .7);
+    border: 1px solid rgba(15, 23, 42, .08);
+    box-shadow: 0 14px 40px -12px rgba(37, 99, 235, .35);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+.lk-title {
+    margin: 18px 0 0;
+    color: #0f172a;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    text-align: center;
+}
+
+/* ::deep: the <form> is rendered by EditForm, so the page's scope attribute is not on it */
+.lk-center ::deep .lk-form { width: 300px; max-width: 100%; margin-top: 26px; }
+
+/* ---------- slim frosted fields ---------- */
+.lk-field { position: relative; margin-bottom: 10px; }
+
+    .lk-field ::deep .lk-input {
+        width: 100%;
+        height: 40px;
+        padding: 0 78px 0 14px;
+        font: inherit;
+        font-size: 14.5px;
+        color: #0f172a;
+        background: rgba(255, 255, 255, .7);
+        border: 1px solid rgba(15, 23, 42, .18);
+        border-bottom-color: rgba(15, 23, 42, .3);
+        border-radius: 8px;
+        outline: 0;
+        box-shadow: none;
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+    }
+
+    .lk-field ::deep .lk-input::placeholder { color: #64748b; }
+
+    /* focus: thin blue border */
+    .lk-field ::deep .lk-input:focus {
+        background: #fff;
+        border-color: #2563eb;
+        box-shadow: none;
+    }
+
+    /* error: thin red border; the message sits inside the box where the placeholder was */
+    .lk-field.is-error ::deep .lk-input,
+    .lk-field.is-error ::deep .lk-input:focus {
+        background: rgba(254, 226, 226, .8);
+        border-color: #dc2626;
+    }
+
+    .lk-field.is-error ::deep .lk-input::placeholder { color: transparent; }
+
+/* inline error text, drawn over the input (right edge leaves room for the eye + submit buttons) */
+.lk-inerr {
+    position: absolute;
+    left: 14px;
+    right: 80px;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 40px;
+    overflow: hidden;
+    font-size: 14px;
+    color: #b91c1c;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+/* eye (show password) and submit arrow: small buttons inside the password box */
+.lk-eye,
+.lk-go {
+    position: absolute;
+    top: 4px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.lk-eye { right: 40px; color: #475569; background: transparent; }
+    .lk-eye:hover { background: rgba(15, 23, 42, .06); }
+
+.lk-go { right: 4px; color: #fff; background: #1e3a8a; }
+    .lk-go:hover { background: #1d4ed8; }
+    .lk-go:disabled { opacity: .6; cursor: default; }
+
+.lk-field.is-error .lk-go { background: #b91c1c; }
+
+.lk-back { margin-top: 16px; font-size: 13px; color: #1d4ed8; text-decoration: none; }
+    .lk-back:hover { color: #1e40af; text-decoration: underline; }
+
+/* ---------- bottom row: recent users (left), theme (right) ---------- */
+.lk-foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 0 32px 6px;
+}
+
+/* "Recent on this computer" cards: gray border, darker when selected */
+.lk-recent { display: flex; flex-direction: column; gap: 6px; min-width: 230px; }
+
+.lk-recent__head {
+    margin: 0 0 2px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #475569;
+}
+
+.lk-recent__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 6px;
+    font: inherit;
+    color: #0f172a;
+    text-align: left;
+    background: rgba(255, 255, 255, .6);
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+    .lk-recent__item:hover { background: rgba(255, 255, 255, .85); }
+    .lk-recent__item.is-selected { background: #fff; border-color: #94a3b8; }
+
+.lk-recent__avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, .4);
+    border-radius: 50%;
+}
+
+.lk-recent__text { display: flex; flex-direction: column; line-height: 1.2; }
+    .lk-recent__text b { font-size: 13.5px; font-weight: 600; }
+    .lk-recent__text small { font-size: 11.5px; color: #64748b; }
+
+/* theme button: frosted circle; its menu opens upwards because the button sits at the bottom */
+.lk-foot ::deep .tt-button {
+    width: 38px;
+    height: 38px;
+    color: #334155;
+    background: rgba(255, 255, 255, .7);
+    border: 1px solid rgba(15, 23, 42, .1);
+    border-radius: 50%;
+}
+    .lk-foot ::deep .tt-button:hover { background: #fff; color: #0f172a; }
+
+.lk-foot ::deep .tt-menu { top: auto; bottom: calc(100% + 8px); }
+
+.lk-copy { padding: 8px 16px 12px; text-align: center; font-size: 11.5px; color: #334155; }
+
+/* smooth colour changes, unless the user asked for reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+    .lk-field ::deep .lk-input, .lk-recent__item { transition: background .15s ease, border-color .15s ease; }
+}
+
+/* ==========================================================================
+   Dark theme – follows the portal's light / dark switch (<html data-theme="dark">)
+   ========================================================================== */
+:root[data-theme="dark"] .lk-page {
+    color: #e2e8f0;
+    background:
+        radial-gradient(800px 520px at 18% 12%, rgba(56, 189, 248, .22), transparent 62%),
+        radial-gradient(800px 560px at 88% 15%, rgba(139, 92, 246, .26), transparent 62%),
+        radial-gradient(700px 500px at 60% 105%, rgba(37, 99, 235, .28), transparent 62%),
+        radial-gradient(420px 340px at 4% 96%, rgba(236, 72, 153, .16), transparent 62%),
+        #0b1020;
+}
+
+:root[data-theme="dark"] .lk-page::before { background: rgba(255, 255, 255, .02); }
+
+:root[data-theme="dark"] .lk-app,
+:root[data-theme="dark"] .lk-title { color: #f1f5f9; }
+
+:root[data-theme="dark"] .lk-copy,
+:root[data-theme="dark"] .lk-recent__head { color: #94a3b8; }
+
+:root[data-theme="dark"] .lk-avatar {
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, .1);
+    border-color: rgba(255, 255, 255, .18);
+    box-shadow: 0 14px 40px -12px rgba(0, 0, 0, .6);
+}
+
+:root[data-theme="dark"] .lk-field ::deep .lk-input {
+    color: #f1f5f9;
+    background: rgba(255, 255, 255, .08);
+    border-color: rgba(255, 255, 255, .22);
+    border-bottom-color: rgba(255, 255, 255, .35);
+}
+
+:root[data-theme="dark"] .lk-field ::deep .lk-input::placeholder { color: #94a3b8; }
+
+:root[data-theme="dark"] .lk-field ::deep .lk-input:focus {
+    background: rgba(255, 255, 255, .12);
+    border-color: #60a5fa;
+}
+
+:root[data-theme="dark"] .lk-field.is-error ::deep .lk-input,
+:root[data-theme="dark"] .lk-field.is-error ::deep .lk-input:focus {
+    background: rgba(239, 68, 68, .14);
+    border-color: #f87171;
+}
+
+:root[data-theme="dark"] .lk-field.is-error ::deep .lk-input::placeholder { color: transparent; }
+
+:root[data-theme="dark"] .lk-inerr { color: #fecaca; }
+
+:root[data-theme="dark"] .lk-eye { color: #cbd5e1; }
+:root[data-theme="dark"] .lk-eye:hover { background: rgba(255, 255, 255, .12); }
+
+:root[data-theme="dark"] .lk-go { color: #0f172a; background: #e2e8f0; }
+:root[data-theme="dark"] .lk-go:hover { background: #fff; }
+:root[data-theme="dark"] .lk-field.is-error .lk-go { color: #fff; background: #ef4444; }
+
+:root[data-theme="dark"] .lk-back { color: #93c5fd; }
+:root[data-theme="dark"] .lk-back:hover { color: #bfdbfe; }
+
+:root[data-theme="dark"] .lk-recent__item {
+    color: #f1f5f9;
+    background: rgba(255, 255, 255, .06);
+    border-color: rgba(255, 255, 255, .06);
+}
+:root[data-theme="dark"] .lk-recent__item:hover { background: rgba(255, 255, 255, .1); }
+:root[data-theme="dark"] .lk-recent__item.is-selected { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .35); }
+:root[data-theme="dark"] .lk-recent__text small { color: #94a3b8; }
+
+:root[data-theme="dark"] .lk-foot ::deep .tt-button {
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, .1);
+    border-color: rgba(255, 255, 255, .18);
+}
+:root[data-theme="dark"] .lk-foot ::deep .tt-button:hover { background: rgba(255, 255, 255, .18); color: #fff; }

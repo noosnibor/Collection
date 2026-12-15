@@ -12,93 +12,109 @@
 
 @attribute [Authorize(Policy = "Currency.View")]
 
-
+<!-- Loading overlay shown while a record is being saved -->
 <Spinner IsVisible="@__isSubmittingCurrency" Message="Saving Record" />
 
-<!-- Banner -->
+<!-- Banner: plain title row; the chips show how many rates exist and how many are active -->
 <Banner Title="Currency Management"
         Subtitle="Organize, track, and manage all currencies in the system"
         BackgroundImage="@Theme.ImageBackground"
-        Alignment="left" />
+        Alignment="left">
+    <span class="page-banner__chip">@__currencyModel.Count() @(__currencyModel.Count() == 1 ? "rate" : "rates")</span>
+    <span class="page-banner__chip">@__currencyModel.Count(c => c.fblnActive) active</span>
+</Banner>
 
-<div class="card">
-    <div class="card-body">
-        <div class="row">
-            <div class="col-12">
+<div class="row">
+    <div class="col-12">
 
-                <EditForm Model="__currencyParameter" OnValidSubmit="OnValidCurrencySubmit">
-                    <DataAnnotationsValidator />
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="fw-semibold mb-1 label">Currency Key</label>
-                                <InputText class="input" @bind-Value="__currencyParameter.fstrCurrency" MaxLength="3" />
-                                <ValidationMessage For="@(() => __currencyParameter.fstrCurrency)" />
-                            </div>
+        <!-- ===================== Currency form ===================== -->
+        <EditForm Model="__currencyParameter" OnValidSubmit="OnValidCurrencySubmit">
+            <DataAnnotationsValidator />
+            <div class="de-layout">
+                <div class="de-main">
 
-                            <div class="mb-3">
-                                <label class="fw-semibold mb-1 label">Currency Description</label>
-                                <InputText class="input" @bind-Value="__currencyParameter.fstrCurrencyType" />
-                                <ValidationMessage For="@(() => __currencyParameter.fstrCurrencyType)" />
-                            </div>
+                    @* One card, two sections separated by a hairline; the actions are its footer (same as Data Entry). *@
+                    <div class="de-card">
 
-                            <div class="mb-3">
-                                <label class="fw-semibold mb-1 label">Rate</label>
-                                <InputNumber class="input" @bind-Value="__currencyParameter.fcurAmount" />
-                                <ValidationMessage For="@(() => __currencyParameter.fcurAmount)" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="fw-semibold mb-2 label">Location</label>
-                                <InputSelect class="@($"select {(__currencyParameter.fstrLocation == null ? "placeholder-shown" : "")}")" @bind-Value="__currencyParameter.fstrLocation">
-                                    <option value=""></option>
-                                    @foreach (var req in __locationCurrencyModel)
-                                    {
-                                        <option value="@req.fstrLocation">@req.fstrDescription</option>
-                                    }
-                                </InputSelect>
-                                <ValidationMessage For="@(() => __currencyParameter.fstrLocation)" />
-                            </div>
-
-                            <div class="row mb-4">
-                                <div class="col-6">
-                                    <label class="fw-semibold mb-1 label">Effective Start</label>
-                                    <InputDate @bind-Value="__currencyParameter.fdtmEffectiveFrom"
-                                               max="@LocalTime.Today.ToString("yyyy-MM-dd")"
-                                               class="date" />
-                                    <ValidationMessage For="@(() => __currencyParameter.fdtmEffectiveFrom)" />
+                        @* ---------- Currency ---------- *@
+                        <FormSection Title="Currency" Description="Which currency this is, and where it is used.">
+                            <div class="row g-3 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="fw-semibold mb-2 label">Currency key</label>
+                                    <div class="fld">
+                                        <InputText placeholder=" " class="input" @bind-Value="__currencyParameter.fstrCurrency" MaxLength="3" />
+                                        <ValidationMessage For="@(() => __currencyParameter.fstrCurrency)" />
+                                    </div>
                                 </div>
-
-                                <div class="col-6">
-                                    <label class="fw-semibold mb-1 label">Effective End</label>
-                                    <InputDate @bind-Value="__currencyParameter.fdtmEffectiveTo"
-                                               class="date" />
-                                    <ValidationMessage For="@(() => __currencyParameter.fdtmEffectiveTo)" />
+                                <div class="col-sm-6">
+                                    <label class="fw-semibold mb-2 label">Currency description</label>
+                                    <div class="fld">
+                                        <InputText placeholder=" " class="input" @bind-Value="__currencyParameter.fstrCurrencyType" />
+                                        <ValidationMessage For="@(() => __currencyParameter.fstrCurrencyType)" />
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="checkbox d-flex align-items-center gap-2 mb-4">
-                                <input class="formcheckinput" type="checkbox" @bind="__currencyParameter.fblnActive">
-                                <label class="formchecklabel mb-0 label">Activate</label>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="fw-semibold mb-2 label">Location</label>
+                                    <div class="fld">
+                                        <InputSelect class="@($"select {(__currencyParameter.fstrLocation == null ? "placeholder-shown" : "")}")" @bind-Value="__currencyParameter.fstrLocation">
+                                            <option value=""></option>
+                                            @foreach (var req in __locationCurrencyModel)
+                                            {
+                                                <option value="@req.fstrLocation">@req.fstrDescription</option>
+                                            }
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => __currencyParameter.fstrLocation)" />
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="fw-semibold mb-2 label">Rate (local per 1 unit)</label>
+                                    <div class="fld">
+                                        <InputNumber placeholder=" " class="input" @bind-Value="__currencyParameter.fcurAmount" />
+                                        <ValidationMessage For="@(() => __currencyParameter.fcurAmount)" />
+                                    </div>
+                                </div>
+                            </div>
+                        </FormSection>
+
+                        @* ---------- Effective period ---------- *@
+                        <FormSection Title="Effective period" Description="The dates this rate applies to, so every entry uses the rate in force that day.">
+                            <div class="row g-3 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="fw-semibold mb-2 label">Effective start</label>
+                                    <div class="fld">
+                                        <InputDate @bind-Value="__currencyParameter.fdtmEffectiveFrom"
+                                                   max="@LocalTime.Today.ToString("yyyy-MM-dd")"
+                                                   class="date" />
+                                        <ValidationMessage For="@(() => __currencyParameter.fdtmEffectiveFrom)" />
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="fw-semibold mb-2 label">Effective end</label>
+                                    <div class="fld">
+                                        <InputDate @bind-Value="__currencyParameter.fdtmEffectiveTo"
+                                                   class="date" />
+                                        <ValidationMessage For="@(() => __currencyParameter.fdtmEffectiveTo)" />
+                                    </div>
+                                </div>
                             </div>
 
-                            <!-- Buttons -->
+                            <div class="checkbox d-flex align-items-center gap-2">
+                                <input class="formcheckinput" type="checkbox" id="chk-active" @bind="__currencyParameter.fblnActive">
+                                <label class="formchecklabel mb-0 label" for="chk-active">Active</label>
+                            </div>
+                        </FormSection>
+
+                        @* ---------- Actions (permissions unchanged) ---------- *@
+                        <div class="form-actions">
                             @if (__isUpdatingCurrency)
                             {
                                 <AuthorizeView Policy="Currency.Update" Context="Collection">
                                     <Authorized>
-                                        <div class="row mt-auto">
-                                            <div class="d-flex justify-content-between align-items-center">
-
-                                                <div class="d-flex gap-2">
-                                                    <button class="btn btn-warning text-white" type="submit">Update Record</button>
-                                                    <button class="btn btn-secondary border-0" type="button" @onclick="ResetCurrencyProperties">
-                                                        Discard Record
-                                                    </button>
-                                                </div>
-                                                <div></div>
-                                            </div>
-                                        </div>
+                                        <button class="btn btn-warning text-white" type="submit">Update record</button>
+                                        <button class="btn btn-secondary border-0" type="button" @onclick="ResetCurrencyProperties">Discard</button>
                                     </Authorized>
                                 </AuthorizeView>
                             }
@@ -106,86 +122,64 @@
                             {
                                 <AuthorizeView Policy="Currency.Add" Context="Collection">
                                     <Authorized>
-
-                                        <div class="row mt-auto">
-                                            <div class="d-flex justify-content-between align-items-center">
-
-                                                <div class="d-flex gap-2">
-                                                    <button class="btn btn-success" type="submit">Save Record</button>
-                                                    <button class="btn btn-secondary border-0" type="button" @onclick="ResetCurrencyProperties">
-                                                        Discard Record
-                                                    </button>
-                                                </div>
-                                                <div></div>
-                                            </div>
-                                        </div>
+                                        <button class="btn btn-success" type="submit">Save record</button>
+                                        <button class="btn btn-secondary border-0" type="button" @onclick="ResetCurrencyProperties">Discard</button>
                                     </Authorized>
                                 </AuthorizeView>
-
                             }
-
-
-
-                        </div>
-
-                        <div class="col-md-6">
-                            <InfoCard Model="@__currencyParameter"
-                                      Title="Review Currency"
-                                      Subtitle="Ensure that the data entered is correct before submitting"
-                                      Img="/img/currency.png" />
-
                         </div>
                     </div>
 
-                </EditForm>
-
-
-
-
-                <div class="mt-5">
-                    <Table TItem="CurrencyModel"
-                           Items="__currencyModel"
-                           OnRowClick="SelectedCurrency"
-                           SearchFilter="SearchCurrency"
-                           Title="Currency"
-                           AllowFiltering="true"
-                           HeaderBackgroundColor="@Theme.TableHeaderColor"
-                           ColumnSpan="7"
-                           IsInactive="@( u => !u.fblnActive)">
-
-                        <HeaderTemplate>
-                            <th>Currency Code</th>
-                            <th>Currency Description</th>
-                            <th>Location</th>
-                            <th>Rate</th>
-                            <th>Status</th>
-                            <th>Effective From</th>
-                            <th>Effective To</th>
-                        </HeaderTemplate>
-
-                        <RowTemplate Context="currency">
-                            <td>@currency.fstrCurrency</td>
-                            <td>@currency.fstrCurrencyType</td>
-                            <td>@currency.fstrLocation</td>
-                            <td>@currency.fcurAmount.ToString("N4")</td>
-                            <td>
-                                <span class="badge @(currency.fblnActive ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
-                                    @(currency.fblnActive ? "Active" : "Inactive")
-                                </span>
-                            </td>
-                            <td class="text-muted">
-                                @currency.fdtmEffectiveFrom.ToString("MMM dd, yyyy")
-                            </td>
-                            <td class="text-muted">
-                                @currency.fdtmEffectiveTo.ToString("MMM dd, yyyy")
-                            </td>
-                        </RowTemplate>
-
-                    </Table>
                 </div>
 
+                @* Live preview of the record being edited *@
+                <div class="de-side review-col">
+                    <InfoCard Model="@__currencyParameter"
+                              Title="Review currency"
+                              Subtitle="Check the details before you save"
+                              Img="/img/currency.png" />
+                </div>
             </div>
+        </EditForm>
+
+        <!-- ===================== Currency table (the table is the bordered card; no left title) ===================== -->
+        <div class="de-table-gap">
+            <Table TItem="CurrencyModel"
+                   Items="__currencyModel"
+                   OnRowClick="SelectedCurrency"
+                   SearchFilter="SearchCurrency"
+                   AllowFiltering="true"
+                   HeaderBackgroundColor="@Theme.TableHeaderColor"
+                   ColumnSpan="7"
+                   IsInactive="@( u => !u.fblnActive)">
+
+                <HeaderTemplate>
+                    <th>Currency Code</th>
+                    <th>Currency Description</th>
+                    <th>Location</th>
+                    <th class="text-end">Rate</th>
+                    <th>Status</th>
+                    <th>Effective From</th>
+                    <th>Effective To</th>
+                </HeaderTemplate>
+
+                <RowTemplate Context="currency">
+                    <td>@currency.fstrCurrency</td>
+                    <td>@currency.fstrCurrencyType</td>
+                    <td>@currency.fstrLocation</td>
+                    <td class="text-end">@currency.fcurAmount.ToString("N4")</td>
+                    <td>
+                        <span class="badge @(currency.fblnActive ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                            @(currency.fblnActive ? "Active" : "Inactive")
+                        </span>
+                    </td>
+                    <td class="text-muted">@currency.fdtmEffectiveFrom.ToString("MMM dd, yyyy")</td>
+                    <td class="text-muted">@currency.fdtmEffectiveTo.ToString("MMM dd, yyyy")</td>
+                </RowTemplate>
+
+            </Table>
         </div>
+
     </div>
 </div>
 
@@ -196,13 +190,16 @@
     /// <summary>The form model bound to the add / edit form.</summary>
     private CurrencyDataTransferObject __currencyParameter = new();
 
+    /// <summary>Every currency rate (shown in the table; also drives the header chips).</summary>
     private IEnumerable<CurrencyModel> __currencyModel = [];
-    private IEnumerable<LocationModel> __locationModel = [];
 
     /// <summary>Active locations only – these fill the "Location" drop-down.</summary>
     private IEnumerable<LocationModel> __locationCurrencyModel = [];
 
+    /// <summary>True when an existing row is being edited (update instead of insert).</summary>
     private bool __isUpdatingCurrency;
+
+    /// <summary>True while a save is in progress (drives the spinner and blocks double clicks).</summary>
     private bool __isSubmittingCurrency;
 
     #endregion
@@ -224,9 +221,9 @@
     {
         try
         {
-            __locationModel = await LocationRepository.SelectLocation();
+            var locations = await LocationRepository.SelectLocation();
             __currencyModel = await CurrencyRepository.SelectCurrency();
-            __locationCurrencyModel = __locationModel.Where(x => x.fblnActive).ToList();
+            __locationCurrencyModel = locations.Where(x => x.fblnActive).ToList();
         }
         catch (Exception ex)
         {

@@ -3,25 +3,91 @@
 @layout EmptyLayout
 @rendermode InteractiveServer
 
-<PageTitle>WAFIF Collection Management Portal</PageTitle>
+<PageTitle>Church Hub</PageTitle>
 
-@* Public landing page: choose the church / application to sign in to. *@
+@* Public landing page ("/"): pick the church / application to sign in to.
+   Layout: <Hero> draws the banner and top bar; the panel below floats over the banner's bottom edge
+   (see MainPage.razor.css). Tiles are compact so many applications fit on one screen,
+   and the search box filters them as the visitor types. *@
 
-<Hero Title="Collection Management Portal"
-      Subtitle="Secure access to church collection services"
-      BrandName="WAFIF Portal">
+<Hero Title="Church Hub"
+      Subtitle="One place for every church application"
+      BrandName="Church Hub">
 
     <main class="portal-main">
-        <div class="portal-intro">
-            <h2 class="portal-intro__heading">Applications</h2>
-            <p class="portal-intro__sub">Select your church to get started</p>
-        </div>
+        <section class="portal-panel" aria-labelledby="portal-apps-heading">
+            <div class="portal-intro">
+                <div>
+                    <h2 id="portal-apps-heading" class="portal-intro__heading">
+                        Applications
+                        <span class="portal-count">@__apps.Count</span>
+                    </h2>
+                    <p class="portal-intro__sub">Select your church to get started</p>
+                </div>
 
-        <div class="portal-grid">
-            <CardButton Title="Worship and Faith International Fellowship"
-                        Subtitle="Sign in to manage offerings, tithes and reports"
-                        NavigateTo="/login?msg=WAFIF" />
-        </div>
+                @* Live filter. data-portal-search lets js/portalSearch.js focus this box when "/" is pressed. *@
+                <label class="portal-search">
+                    @((MarkupString)Icons.Get("search", "currentColor", 16))
+                    <input type="search"
+                           placeholder="Search applications…"
+                           aria-label="Search applications"
+                           data-portal-search
+                           @bind="__query"
+                           @bind:event="oninput" />
+                    <kbd title="Press / to search">/</kbd>
+                </label>
+            </div>
+
+            @* Empty-state message when the search matches nothing; otherwise one tile per application. *@
+            @if (Filtered.Count == 0)
+            {
+                <div class="portal-empty">No application matches “@__query”.</div>
+            }
+            else
+            {
+                <div class="portal-grid">
+                    @* @key keeps each tile's DOM stable while the filtered list changes. *@
+                    @foreach (var app in Filtered)
+                    {
+                        <CardButton @key="app.NavigateTo"
+                                    Title="@app.Title"
+                                    Subtitle="@app.Subtitle"
+                                    NavigateTo="@app.NavigateTo"
+                                    Initials="@app.Initials"
+                                    AccentColor="@app.AccentColor"
+                                    AccentColor2="@app.AccentColor2" />
+                    }
+                </div>
+            }
+        </section>
     </main>
 
 </Hero>
+
+@code {
+
+    /// <summary>An application (church) a visitor can sign in to.</summary>
+    private sealed record PortalApp(string Title, string Subtitle, string NavigateTo,
+                                    string? Initials = null,
+                                    string AccentColor = "#2563eb", string? AccentColor2 = "#7c3aed");
+
+    /// <summary>
+    /// The applications shown on the portal. Add one line per application.
+    /// Suggested gradient pairs: #7c3aed/#db2777, #059669/#0ea5e9, #db2777/#f97316,
+    /// #f59e0b/#ef4444, #0ea5e9/#6366f1, #10b981/#84cc16, #475569/#0f172a.
+    /// </summary>
+    private static readonly List<PortalApp> __apps =
+    [
+        new("Collection Management", "Offerings, tithes and reports", "/login?msg=WAFIF", "CM")
+    ];
+
+    /// <summary>Current text in the search box (bound on every keystroke).</summary>
+    private string __query = "";
+
+    /// <summary>Applications whose title or subtitle contains the search text (case-insensitive).</summary>
+    private List<PortalApp> Filtered => string.IsNullOrWhiteSpace(__query)
+        ? __apps
+        : __apps.Where(a => a.Title.Contains(__query.Trim(), StringComparison.OrdinalIgnoreCase)
+                         || a.Subtitle.Contains(__query.Trim(), StringComparison.OrdinalIgnoreCase))
+                .ToList();
+}

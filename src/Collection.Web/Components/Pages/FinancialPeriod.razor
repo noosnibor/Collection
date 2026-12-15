@@ -22,7 +22,11 @@
 <Spinner IsVisible="@__isBusy" Message="@__busyMessage" />
 
 <Banner Title="Financial Periods"
-        Subtitle="Close a period for one location or for all locations at once. Transactions and exchange rates inside it are locked. Administrators only." />
+        Subtitle="Close a period for one location or for all locations at once. Transactions and exchange rates inside it are locked."
+        Alignment="left">
+    <span class="page-banner__chip">@__lockedCount of @__periods.Count @TypePlural locked</span>
+    <span class="page-banner__chip">Administrators only</span>
+</Banner>
 
 <div class="fp">
 
@@ -69,35 +73,10 @@
         </div>
     </div>
 
-    @* ---------------------------- Status strip ---------------------------- *@
-    <div class="fp-stats">
-        <div class="fp-stat">
-            <small>Closed through</small>
-            <b>@(__closedThrough?.Name ?? "Nothing closed")</b>
-            <span>@__lockedCount of @__periods.Count @TypePlural locked</span>
-        </div>
-        <div class="fp-stat">
-            <small>Open for entry</small>
-            <b>@__openNames.Count @(__openNames.Count == 1 ? TypeSingular : TypePlural)</b>
-            <span>@(__openNames.Count == 0 ? "Nothing open" : string.Join(", ", __openNames.Take(3)) + (__openNames.Count > 3 ? " …" : ""))</span>
-        </div>
-        <div class="fp-stat">
-            <small>Locked records</small>
-            <b>@__lockedRecords.ToString("N0")</b>
-            <span>@Money(__lockedTotal)@(Converted ? " · " + __location + " equivalent" : "")</span>
-        </div>
-        <div class="fp-stat @(__attention is null ? "" : "warn")">
-            <small>Needs attention</small>
-            <b>@(__attention?.Name ?? "All up to date")</b>
-            <span>@(__attention is null ? "No finished period is waiting to be closed" : "Past its end date and still open")</span>
-        </div>
-    </div>
-
-    @* ---------------------------- Period cards ---------------------------- *@
     @if (Converted)
     {
         <p class="fp-fx">
-            Amounts are shown in @ViewerCurrency@(IsAll ? " for all locations, converted with " + __location + "'s exchange rates on each transaction date." : " (" + __location + " equivalent), converted with its exchange rates on each transaction date.")
+            Amounts are shown in @ViewerCurrency@(IsAll ? " for all locations, converted with " + __location + "'s exchange rates on each transaction date." : " (" + __location + " equivalent).")
             @if (RatesMissing > 0)
             {
                 <b> @RatesMissing record(s) have no exchange rate and are shown unconverted. Add the rate in the Currency module.</b>
@@ -105,102 +84,111 @@
         </p>
     }
 
-    <div class="fp-grid @(__type == PeriodTypes.Year ? "one" : "")">
-        @foreach (var period in __periods)
-        {
-            var state = StateOf(period);
+    <div class="fp-layout">
 
-            <div class="fp-card @StateClass(state)">
-                <div class="fp-ch">
-                    <div>
-                        <h3>@period.Name</h3>
-                        <p>@RangeLabel(period)</p>
-                    </div>
-                    <span class="fp-chip @StateClass(state)">
-                        @if (state is CardState.Closed or CardState.Locked)
-                        {
-                            @((MarkupString)Icons.Get("lock", "currentColor", 13))
-                        }
-                        @StateLabel(state)
-                    </span>
-                </div>
+        @* ---------------------------- Left: status numbers, period tiles, activity ---------------------------- *@
+        <div class="fp-main">
 
-                @if (state == CardState.Future)
+            <div class="fp-kpis">
+                <div><small>Closed through</small><b>@(__closedThrough?.Name ?? "Nothing closed")</b></div>
+                <div><small>Open for entry</small><b>@__openNames.Count @(__openNames.Count == 1 ? TypeSingular : TypePlural)</b></div>
+                <div><small>Locked records</small><b>@__lockedRecords.ToString("N0")</b></div>
+                <div class="@(__attention is null ? "" : "warn")"><small>Needs attention</small><b>@(__attention?.Name ?? "All up to date")</b></div>
+            </div>
+
+            <div class="fp-tiles @(__type == PeriodTypes.Year ? "one" : "")">
+                @foreach (var period in __periods)
                 {
-                    <div class="fp-amt dim">—</div>
-                    <div class="fp-sub">No transactions yet</div>
+                    var state = StateOf(period);
+                    <button type="button" class="fp-tile @StateClass(state) @(ReferenceEquals(period, Selected) ? "sel" : "")" @onclick="() => Select(period)">
+                        <span class="fp-tile-h">
+                            <b>@period.Name</b>
+                            <span>
+                                @if (state is CardState.Closed or CardState.Locked) { @((MarkupString)Icons.Get("lock", "currentColor", 13)) }
+                                else { @StateLabel(state) }
+                            </span>
+                        </span>
+                        <span class="fp-tile-a">@(state == CardState.Future ? "—" : Compact(period.fcurTotal))</span>
+                        <span class="fp-tile-bar"><i style="height:@(BarHeight(period))px"></i></span>
+                    </button>
+                }
+            </div>
+
+            @* ---------------------------- Activity ---------------------------- *@
+            <section class="fp-hist" aria-label="Recent activity">
+                <h2>Recent activity</h2>
+                @if (__audit.Count == 0)
+                {
+                    <p class="fp-empty">Nothing has been closed or reopened yet.</p>
                 }
                 else
                 {
-                    <div class="fp-amt"><small>@(period.fstrCurrencyKey ?? UserSession.CurrencyKey)</small>@period.fcurTotal.ToString("N2")</div>
-                    <div class="fp-sub">@period.flngRecords.ToString("N0") @(period.flngRecords == 1 ? "record" : "records")@(IsAll ? " · all locations" : "")</div>
+                    @foreach (var entry in __audit)
+                    {
+                        <div class="fp-ev">
+                            <span class="fp-dot @(entry.IsClose ? "closed" : "reopen")"></span>
+                            <div>
+                                <b>@(entry.IsClose ? "Closed" : "Reopened") @entry.PeriodName</b>
+                                <small>
+                                    @(entry.IsAllLocations ? "All locations" : entry.fstrLocationKey) · @entry.fstrWho · @LocalTime.ToLocal(entry.fdtmWhen).ToString("MMM d, yyyy h:mm tt")@(string.IsNullOrWhiteSpace(entry.fstrReason) ? "" : " · " + entry.fstrReason)
+                                </small>
+                            </div>
+                        </div>
+                    }
+                }
+            </section>
+        </div>
+
+        @* ---------------------------- Right: the selected period ---------------------------- *@
+        @if (Selected is { } sel)
+        {
+            var state = StateOf(sel);
+            <aside class="fp-panel">
+                <span class="fp-chip @StateClass(state)">
+                    @if (state is CardState.Closed or CardState.Locked) { @((MarkupString)Icons.Get("lock", "currentColor", 13)) }
+                    @StateLabel(state)
+                </span>
+                <h2>@sel.Name @sel.fdtmStart.Year</h2>
+                <p class="fp-range">@sel.fdtmStart.ToString("MMM d") – @sel.fdtmEnd.ToString("MMM d")</p>
+
+                @if (state == CardState.Future)
+                {
+                    <div class="fp-big dim">—</div>
+                    <p class="fp-sub">No transactions yet</p>
+                }
+                else
+                {
+                    <div class="fp-big"><small>@(sel.fstrCurrencyKey ?? UserSession.CurrencyKey)</small>@sel.fcurTotal.ToString("N2")</div>
+                    <p class="fp-sub">@sel.flngRecords.ToString("N0") @(sel.flngRecords == 1 ? "record" : "records")@(IsAll ? " · all locations" : "")</p>
                 }
 
-                <div class="fp-cf">
-                    <span class="fp-meta">@MetaText(period, state)</span>
+                <div class="fp-row"><span>Status</span><b>@MetaText(sel, state)</b></div>
+                <div class="fp-row"><span>@(sel.fdtmEnd.Date >= Today ? "Ends in" : "Ended")</span><b>@EndsText(sel)</b></div>
 
-                    @if (state is CardState.Open or CardState.Current)
-                    {
-                        <AuthorizeView Policy="Period.Close" Context="auth">
-                            <Authorized>
-                                <button type="button" class="fp-btn primary" @onclick="() => OpenDialog(period, DialogMode.Close)">Close period</button>
-                            </Authorized>
-                        </AuthorizeView>
-                    }
-                    else if (state == CardState.Locked && (period.fstrLockedBy?.EndsWith("(all locations)") ?? false))
-                    {
-                        @* Closed for every location: it can only be reopened from the "All locations" view. *@
-                        <button type="button" class="fp-btn ghost" @onclick="ShowAllLocationsAsync">View all locations</button>
-                    }
-                    else if (state == CardState.Closed)
-                    {
-                        <AuthorizeView Policy="Period.Reopen" Context="auth">
-                            <Authorized>
-                                <button type="button" class="fp-btn ghost" @onclick="() => OpenDialog(period, DialogMode.Reopen)">Reopen</button>
-                            </Authorized>
-                        </AuthorizeView>
-                    }
-                </div>
-            </div>
+                @if (state is CardState.Open or CardState.Current)
+                {
+                    <AuthorizeView Policy="Period.Close" Context="auth">
+                        <Authorized>
+                            <button type="button" class="fp-btn primary fp-cta" @onclick="() => OpenDialog(sel, DialogMode.Close)">Close @sel.Name</button>
+                        </Authorized>
+                    </AuthorizeView>
+                }
+                else if (state == CardState.Locked && (sel.fstrLockedBy?.EndsWith("(all locations)") ?? false))
+                {
+                    @* Closed for every location: it can only be reopened from the "All locations" view. *@
+                    <button type="button" class="fp-btn ghost fp-cta" @onclick="ShowAllLocationsAsync">View all locations</button>
+                }
+                else if (state == CardState.Closed)
+                {
+                    <AuthorizeView Policy="Period.Reopen" Context="auth">
+                        <Authorized>
+                            <button type="button" class="fp-btn ghost fp-cta" @onclick="() => OpenDialog(sel, DialogMode.Reopen)">Reopen @sel.Name</button>
+                        </Authorized>
+                    </AuthorizeView>
+                }
+            </aside>
         }
     </div>
-
-    @* ---------------------------- History ---------------------------- *@
-    <section class="fp-hist" aria-label="Recent activity">
-        <h2>Recent activity</h2>
-        @if (__audit.Count == 0)
-        {
-            <p class="fp-empty">Nothing has been closed or reopened yet.</p>
-        }
-        else
-        {
-            <div class="fp-table-wrap">
-                <table>
-                    <thead>
-                        <tr><th>Action</th><th>Period</th><th>Scope</th><th>By</th><th>When (UTC)</th><th>Reason</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var entry in __audit)
-                        {
-                            <tr>
-                                <td>
-                                    <span class="fp-chip @(entry.IsClose ? "closed" : "reopen")">
-                                        @if (entry.IsClose) { @((MarkupString)Icons.Get("lock", "currentColor", 13)) }
-                                        @(entry.IsClose ? "Closed" : "Reopened")
-                                    </span>
-                                </td>
-                                <td>@entry.PeriodName</td>
-                                <td>@(entry.IsAllLocations ? "All locations" : entry.fstrLocationKey)</td>
-                                <td>@entry.fstrWho</td>
-                                <td>@LocalTime.ToLocal(entry.fdtmWhen).ToString("MMM d, yyyy h:mm tt")</td>
-                                <td class="@(string.IsNullOrWhiteSpace(entry.fstrReason) ? "na" : "")">@(string.IsNullOrWhiteSpace(entry.fstrReason) ? "—" : entry.fstrReason)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </section>
 </div>
 
 @* ---------------------------- Confirmation dialog ---------------------------- *@
@@ -209,20 +197,14 @@
     <div class="fp-scrim" @onclick="CloseDialog">
         <div class="fp-dlg" role="dialog" aria-modal="true" aria-labelledby="fp-dlg-title" @onclick:stopPropagation="true">
 
-            <div class="fp-dh">
-                <div class="fp-di">@((MarkupString)Icons.Get("lock", "currentColor", 22))</div>
-                <div>
-                    <h2 id="fp-dlg-title">@(__mode == DialogMode.Close ? "Close" : "Reopen") @__target.Name?</h2>
-                    <p>@ScopeName · @__target.fdtmStart.ToString("d MMM yyyy") – @__target.fdtmEnd.ToString("d MMM yyyy")</p>
-                </div>
-            </div>
+            <button type="button" class="fp-x" aria-label="Close" @onclick="CloseDialog">✕</button>
+            <div class="fp-eyebrow @(__mode == DialogMode.Close ? "" : "reopen")">@(__mode == DialogMode.Close ? "CLOSE PERIOD" : "REOPEN PERIOD")</div>
+            <h2 id="fp-dlg-title">@__target.Name @__target.fdtmStart.Year</h2>
+            <p class="fp-dsub">@ScopeName · @__target.fdtmStart.ToString("d MMM") – @__target.fdtmEnd.ToString("d MMM yyyy")</p>
 
             <div class="fp-dtotal">
-                <div>
-                    <small>Total in this period@(Converted ? $" · {__location} equivalent" : $" · {__scope}")</small>
-                    <b><span>@(__target.fstrCurrencyKey ?? UserSession.CurrencyKey)</span>@__target.fcurTotal.ToString("N2")</b>
-                </div>
-                <div class="r">@__target.flngRecords.ToString("N0") @(__target.flngRecords == 1 ? "record" : "records")@(IsAll ? " · all locations" : "")</div>
+                <b><span>@(__target.fstrCurrencyKey ?? UserSession.CurrencyKey)</span>@__target.fcurTotal.ToString("N2")</b>
+                <div class="r">@__target.flngRecords.ToString("N0") @(__target.flngRecords == 1 ? "record" : "records")@(IsAll ? " · all locations" : "")@(Converted ? $" · {__location} equivalent" : $" · {__scope}")</div>
             </div>
 
             @if (__mode == DialogMode.Close)
@@ -458,6 +440,43 @@
         if (type == __type) return;
         __type = type;
         await LoadAsync();
+    }
+
+    #endregion
+
+    #region Selected period (side panel)
+
+    /// <summary>Start date of the tile the user clicked; the panel shows that period.</summary>
+    private DateTime? __selectedStart;
+
+    /// <summary>The clicked period, else the current one, else the first open one, else the first.</summary>
+    private PeriodModel? Selected =>
+        __periods.FirstOrDefault(p => p.fdtmStart == __selectedStart)
+        ?? __periods.FirstOrDefault(p => StateOf(p) == CardState.Current)
+        ?? __periods.FirstOrDefault(p => StateOf(p) == CardState.Open)
+        ?? __periods.FirstOrDefault();
+
+    private void Select(PeriodModel period) => __selectedStart = period.fdtmStart;
+
+    /// <summary>"2.3M", "450K" – keeps the tiles short.</summary>
+    private static string Compact(decimal v) => v switch
+    {
+        >= 1_000_000m => $"{v / 1_000_000m:0.0}M",
+        >= 1_000m => $"{v / 1_000m:0}K",
+        _ => v.ToString("N0")
+    };
+
+    /// <summary>Mini bar height (4–56 px) relative to the biggest period shown.</summary>
+    private int BarHeight(PeriodModel p)
+    {
+        var max = __periods.Count == 0 ? 0m : __periods.Max(x => x.fcurTotal);
+        return max <= 0 ? 4 : (int)Math.Max(4, Math.Round(56 * (double)(p.fcurTotal / max)));
+    }
+
+    private string EndsText(PeriodModel p)
+    {
+        var days = (p.fdtmEnd.Date - Today).Days;
+        return days >= 0 ? $"{days} {(days == 1 ? "day" : "days")}" : $"{-days} {(days == -1 ? "day" : "days")} ago";
     }
 
     #endregion

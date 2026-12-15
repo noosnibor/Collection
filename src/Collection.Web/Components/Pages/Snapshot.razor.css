@@ -227,3 +227,41 @@ button.sn-speed-chip:focus-visible, button.sn-switch:focus-visible, button.sn-pl
     .sn-shell { grid-template-columns: 1fr; }
     .sn-player-host { height: 380px; }
 }
+
+/* ==========================================================================
+   Modern look (same language as the other restyled pages): rounded flat cards, violet accent,
+   pill controls, browser frame around the recording, icon-style timeline dots.
+   ========================================================================== */
+.sn-shell { gap: 16px; }
+.sn-panel { border-radius: 16px; box-shadow: none; padding: 16px; }
+.sn-search { border-radius: 10px; border-color: var(--border); }
+.sn-chip, .sn-speed-chip { border-radius: 999px; }
+.sn-chip.on { background: var(--text); border-color: var(--text); color: var(--surface); }
+.sn-row, .sn-session { border-radius: 12px; }
+.sn-row.active { background: color-mix(in srgb, var(--accent-2, #7048e8) 9%, transparent); border-color: transparent; }
+.sn-session.active { background: color-mix(in srgb, var(--accent-2, #7048e8) 7%, transparent); border-color: var(--border); box-shadow: inset 3px 0 0 var(--accent-2, #7048e8); }
+.sn-row.active .sn-avatar { background: var(--accent-2, #7048e8); }
+.sn-avatar { background: color-mix(in srgb, var(--accent-2, #7048e8) 16%, transparent); color: var(--accent-2, #7048e8); }
+.sn-row.active .sn-avatar { color: #fff; }
+
+.sn-frame { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.sn-frame-bar { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--surface-3); }
+.sn-frame-bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff6159; }
+.sn-frame-bar i:nth-child(2) { background: #ffbd2e; }
+.sn-frame-bar i:nth-child(3) { background: #28c941; }
+.sn-player-host { border: 0; border-radius: 0; box-shadow: none; }
+
+.sn-controls { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 8px 16px; }
+.sn-play { background: var(--accent-2, #7048e8); }
+.sn-speed { border-radius: 999px; background: transparent; border: 0; margin-left: auto; }
+.sn-speed-chip.on { background: var(--text); color: var(--surface); }
+.sn-switch { border-radius: 999px; background: transparent; }
+.sn-switch-track { border-radius: 999px; }
+.sn-switch.on .sn-switch-track { background: var(--accent-2, #7048e8); }
+
+.sn-marker { border-radius: 12px; }
+.sn-marker.active { background: color-mix(in srgb, var(--accent-2, #7048e8) 8%, transparent); border-color: transparent; }
+.sn-marker-dot { background: var(--accent); }
+.sn-marker.navigate .sn-marker-dot { background: var(--warning-solid, #f59e0b); }
+.sn-tag { border-radius: 999px; }
+.sn-note { border-radius: 10px; }

@@ -15,7 +15,14 @@
             <small>Total collected</small>
             <b><span>@LocalCurrency</span>@__total.ToString("N2", CultureInfo.CurrentCulture)</b>
         </div>
-        <p>@__count @(__count == 1 ? "record" : "records")@if (!string.IsNullOrWhiteSpace(Caption)) { <br />@Caption }</p>
+        @* record count and caption parts ("Collection 1", date) as pills *@
+        <div class="sb-meta">
+            <span>@__count @(__count == 1 ? "record" : "records")</span>
+            @foreach (var part in (Caption ?? "").Split(" · ", StringSplitOptions.RemoveEmptyEntries))
+            {
+                <span>@part</span>
+            }
+        </div>
     </div>
 
     <div class="sb-grid">
@@ -29,6 +36,7 @@
                 }
                 else
                 {
+                    @* segmented share bar, one colour per row *@
                     <div class="sb-bar" role="img" aria-label="@card.Title share of total">
                         @for (var i = 0; i < card.Rows.Count; i++)
                         {
@@ -37,14 +45,18 @@
                                style="width:@row.Share.ToString("0.##", CultureInfo.InvariantCulture)%;background:var(--chart-@((i % 6) + 1))"></u>
                         }
                     </div>
+                    @* rows: colour dot, name (+ small original amount / rate line), bold local amount; share in tooltip *@
                     <ul>
                         @for (var i = 0; i < card.Rows.Count; i++)
                         {
                             var row = card.Rows[i];
                             <li>
                                 <i style="background:var(--chart-@((i % 6) + 1))"></i>
-                                <span>@row.Label @if (row.Note is not null) { <small>(@row.Note)</small> }</span>
-                                <b>@row.Amount.ToString("N2", CultureInfo.CurrentCulture)</b>
+                                <span>
+                                    @row.Label
+                                    @if (row.Note is not null) { <small>@row.Note</small> }
+                                </span>
+                                <b title="@row.Share.ToString("0.#", CultureInfo.InvariantCulture)% of the total">@row.Amount.ToString("N2", CultureInfo.CurrentCulture)</b>
                             </li>
                         }
                     </ul>
@@ -112,13 +124,20 @@
                                         note?.Invoke(g.Items)))
             .ToList();
 
-    /// <summary>The exchange rate used for a foreign currency (local ÷ original), when it is the same on every row.</summary>
+    /// <summary>
+    /// For a foreign currency: the original amount and the rate used ("5,795.62 USD at 155.20").
+    /// The rate is shown only when it is the same on every row; the local currency gets no note.
+    /// </summary>
     private string? CurrencyNote(List<CollectionModel> items)
     {
         var rates = items.Where(i => i.fcurAmount > 0)
                          .Select(i => Math.Round(i.fcurLocalAmount / i.fcurAmount, 2))
                          .Distinct().ToList();
-        return rates.Count == 1 && rates[0] != 1m ? $"×{rates[0].ToString("0.##", CultureInfo.InvariantCulture)}" : null;
+        if (rates.Count != 1 || rates[0] == 1m) return null;
+
+        var original = items.Sum(i => i.fcurAmount).ToString("N2", CultureInfo.CurrentCulture);
+        var code = items[0].fstrCurrencyKey;
+        return $"{original} {code} at {rates[0].ToString("0.00", CultureInfo.InvariantCulture)}";
     }
 
     #endregion

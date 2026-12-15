@@ -336,7 +336,7 @@
     font-size: 13px;
     color: var(--text);
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border, var(--border));   /* rows-per-page box: visible border */
     border-radius: 2px;
     cursor: pointer;
     appearance: none;
@@ -565,3 +565,72 @@
     }
 }*/
 
+
+/* ==========================================================================
+   Portal theme, clean variant: the title and search sit on one row ABOVE the table;
+   only the table itself is a rounded white card. Appended last so it wins over the
+   base rules above. Sizes are rem so they follow --ui-scale.
+   ========================================================================== */
+.modern-table-card {
+    display: grid;
+    grid-template-columns: 1fr auto;     /* title (left) | search (right) */
+    align-items: center;
+    row-gap: 0.8333rem;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+}
+
+.mtc-header { grid-column: 1; padding: 0; }
+.mtc-title { font-size: 1.0417rem; font-weight: 650; }
+
+.mtc-toolbar { grid-column: 2; padding: 0; gap: 0.8333rem; border-bottom: 0; }
+
+.mtc-search-wrap { min-width: 13.8889rem; max-width: 19.4444rem; }
+
+.mtc-search-input {
+    height: 2.5rem;
+    font-size: 0.9028rem;
+    background: var(--surface);
+    border-color: var(--field-border);      /* visible slate border (tokens in app.css) */
+    border-radius: 0.6944rem;
+}
+
+    .mtc-search-input:hover { background: var(--surface); border-color: var(--field-border-hover); }
+    .mtc-search-input:focus { background: var(--surface); border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18); }
+
+/* the table is the card */
+.mtc-table-wrapper,
+.mtc-footer { grid-column: 1 / -1; }
+
+.mtc-table-wrapper {
+    background: var(--surface);
+    /* clearly visible slate border (stronger than the hairlines inside the table) */
+    border: 1px solid #cbd5e1;
+    border-radius: 1rem;
+    overflow-x: auto;
+}
+
+:root[data-theme="dark"] .mtc-table-wrapper { border-color: rgba(255, 255, 255, 0.22); }
+
+/* header cells: no band, small uppercase grey text on a hairline */
+::deep .mtc-table thead th {
+    height: auto;
+    padding: 0.8333rem 1.3889rem;
+    font-size: 0.7639rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--text-3) !important;
+    background-color: transparent !important;
+    border-bottom: 1px solid var(--border);
+}
+
+/* body cells: no zebra, hairline dividers, faint indigo hover */
+::deep .mtc-row td { padding: 0.9028rem 1.3889rem; font-size: 0.8681rem; border-bottom: 1px solid var(--surface-3); }
+::deep .mtc-row:nth-child(even) td { background-color: transparent; }
+::deep .mtc-row:hover td { background-color: rgba(99, 102, 241, 0.06); }
+
+/* pagination sits below the card, without its own band */
+.mtc-footer { padding: 0.8333rem 0.2778rem 0; background: none; border-top: 0; }

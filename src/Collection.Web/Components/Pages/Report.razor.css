@@ -1,123 +1,140 @@
-.filter-chip-section {
-    padding: 1rem 1.25rem 0;
+/* ==========================================================================
+   Report page – Portal theme (same design as Data Entry).
+   Filter chips, the filter card, the detail stat strip and spacing for result areas.
+   Sizes are rem so they follow --ui-scale; the shared form-control styles live in app.css.
+   ========================================================================== */
+
+/* ---------- Detail filter card: quick row, "More filters" grid, applied chips, footer ---------- */
+.rpt-quick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) auto;
+    gap: 0 1.1111rem;
+    align-items: end;                 /* the button sits on the same baseline as the inputs */
+    padding: 1.6667rem 1.9444rem;
 }
 
-.filter-section-label {
-    font-size: 1rem;
+/* one range control: [ from → to ] */
+.rpt-range { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.6944rem; align-items: center; }
+.rpt-range__arrow { color: var(--text-3); }
+
+/* date presets: their own row, directly under the date range (column 2) */
+.rpt-presets { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0.4167rem; margin-top: 0.6944rem; }
+.rpt-preset {
+    height: 1.8056rem;
+    padding: 0 0.7639rem;
+    font-size: 0.8333rem;
     font-weight: 600;
-    margin-bottom: 0.25rem;
-    color: var(--accent);
+    color: var(--text-2);
+    background: var(--surface-3);
+    border: 0;
+    border-radius: 0.5rem;
+    cursor: pointer;
 }
+    .rpt-preset:hover { color: var(--text); }
+    .rpt-preset--on { color: #4338ca; background: #eef2ff; }
 
-.filter-hint {
-    font-size: 0.78rem;
-    color: var(--text-3);
-    margin-bottom: 0.75rem;
-}
-
-.chip-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.filter-chip {
+/* "More filters" toggle, aligned with the inputs (label height offset) */
+.rpt-more-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.85rem;
-    border: 1.5px solid var(--border);
-    border-radius: 2px;
-    background: var(--surface-2);
-    cursor: pointer;
-    font-size: 0.82rem;
-    font-weight: 500;
+    gap: 0.5556rem;
+    grid-column: 3;
+    grid-row: 1;                      /* explicit cell: the presets row sits below the dates, not in front of this button */
+    height: 2.5rem;
+    padding: 0 1rem;
+    font-size: 0.9028rem;
+    font-weight: 600;
     color: var(--text-2);
-    transition: all 0.18s ease;
-    user-select: none;
-    white-space: nowrap;
-}
-
-    .filter-chip:hover {
-        border-color: var(--border);
-        background: var(--surface-3);
-        color: var(--accent);
-    }
-
-    .filter-chip.chip--active {
-        border-color: var(--accent);
-        background: var(--accent);
-        color: var(--on-accent);
-        box-shadow: 0 2px 6px rgba(12, 63, 99, 0.25);
-    }
-
-    .filter-chip.chip--all {
-        border-color: var(--accent);
-        color: var(--accent);
-    }
-
-        .filter-chip.chip--all.chip--active {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: var(--on-accent);
-            box-shadow: 0 2px 6px rgba(13, 110, 253, 0.3);
-        }
-
-.chip-icon {
-    font-size: 0.9rem;
-    line-height: 1;
-}
-
-.chip-label {
-    line-height: 1;
-}
-
-.filter-params-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 1.25rem;
-}
-
-.filter-param-card {
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 2px;
-    padding: 1rem 1.1rem 1.1rem;
-    box-shadow: 0 1px 4px rgba(0,0,0,.05);
-    transition: box-shadow 0.15s;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.625rem;
+    cursor: pointer;
+}
+    .rpt-more-btn:hover { border-color: #94a3b8; }
+    .rpt-more-btn b { display: grid; place-items: center; min-width: 1.3889rem; height: 1.3889rem; padding: 0 0.3472rem; font-size: 0.7639rem; color: #fff; background: #4f46e5; border-radius: 999px; }
+.rpt-more-btn__chev { flex: none; transition: transform 0.15s ease; }
+.rpt-more-btn__chev--up { transform: rotate(180deg); }
+
+/* strict four-column grid */
+.rpt-more {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.1111rem 1.25rem;
+    padding: 1.6667rem 1.9444rem;
+    border-top: 1px solid var(--border);
 }
 
-    .filter-param-card:hover {
-        box-shadow: 0 3px 10px rgba(12, 63, 99, 0.1);
-    }
+/* applied filters: removable chips */
+.rpt-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5556rem; padding: 0.8333rem 1.9444rem; border-top: 1px solid var(--border); }
+    .rpt-applied small { margin-right: 0.2778rem; font-size: 0.8333rem; color: var(--text-3); }
 
-.filter-param-card--date-range {
-    grid-column: span 2;
+.rpt-applied__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4167rem;
+    height: 2rem;
+    padding: 0 0.4167rem 0 0.7639rem;
+    font-size: 0.8333rem;
+    font-weight: 600;
+    color: #3730a3;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 999px;
+}
+    .rpt-applied__chip button { width: 1.1111rem; height: 1.1111rem; padding: 0; line-height: 1; font-size: 0.8333rem; color: #3730a3; background: #c7d2fe; border: 0; border-radius: 50%; cursor: pointer; }
+
+.rpt-applied__clear { margin-left: auto; padding: 0; font-size: 0.9028rem; font-weight: 600; color: #4f46e5; background: none; border: 0; cursor: pointer; }
+
+/* footer: Search, ghost Clear, Export on the right */
+.rpt-actions { margin: 0; padding: 1.1806rem 1.9444rem; border-top: 1px solid var(--border); }
+.rpt-ghost { color: var(--text-2); background: transparent; border: 0; }
+
+@media (max-width: 1100px) {
+    .rpt-quick { grid-template-columns: 1fr 1fr; }
+    .rpt-quick__dates, .rpt-presets { grid-column: 1 / -1; grid-row: auto; }
+    .rpt-more-btn { grid-column: 2; grid-row: 1; justify-self: end; }
+    .rpt-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
-    .filter-param-card--date-range {
-        grid-column: span 1;
-    }
+    .rpt-quick, .rpt-more { grid-template-columns: 1fr; }
+    .rpt-range { grid-template-columns: 1fr; }
+    .rpt-range__arrow { display: none; }
 }
 
-.param-label {
-    display: block;
-    font-size: 16px;
-    font-weight: 700; /*
-    letter-spacing: 0.04em;*/
-    color: var(--accent);
-    margin-bottom: 0.5rem;
-}
-
-.date-range-row {
+/* ---------- Detail stat strip ---------- */
+.rpt-stats {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
+    grid-template-columns: 1.3fr repeat(3, 1fr);
+    margin: 1.9444rem 0 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+}
+    .rpt-stats > div { min-width: 0; padding: 1.25rem 1.7361rem; }
+    .rpt-stats > div + div { border-left: 1px solid var(--border); }
+
+    .rpt-stats small { display: block; font-size: 0.7639rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+    .rpt-stats b { display: block; margin-top: 0.4167rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.3889rem; font-weight: 650; color: var(--text); }
+
+    /* the headline total uses the portal gradient */
+    .rpt-stats .rpt-stats__total {
+        font-size: 1.8056rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        background: linear-gradient(135deg, #3b4fd8, #6d4bd1);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+/* result area under a filter card (table / summary / pivot) */
+.rpt-results { margin-top: 1.9444rem; }
+
+@media (max-width: 900px) {
+    .rpt-stats { grid-template-columns: 1fr 1fr; }
+    .rpt-stats > div:nth-child(odd) { border-left: 0; }
+    .rpt-stats > div:nth-child(n+3) { border-top: 1px solid var(--border); }
 }
 
-@media (max-width: 420px) {
-    .date-range-row {
-        grid-template-columns: 1fr;
-    }
-}

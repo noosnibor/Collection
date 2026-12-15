@@ -1,11 +1,22 @@
-/* User page – permission grid header (theme aware) */
-
-.table-header-small th {
-    height: 36px;
-    padding: 6px 10px !important;
-    font-size: 12px;
-    font-weight: 600;
-    vertical-align: middle;
-    color: var(--text-2);
-    background-color: var(--table-head-bg);
-}
+/* ---- Manage Permission: role picker + permission toggle cards ---- */
+.perm-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 16px; }
+.perm-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+.perm-card h3 { margin: 0 0 4px; font-size: 1rem; }
+.perm-card p { margin: 0 0 14px; color: var(--text-3); font-size: .85rem; }
+.perm-role { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 11px 12px; margin-bottom: 4px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.perm-role small { color: var(--text-3); }
+.perm-role:hover { background: var(--surface-3); }
+.perm-role.on { background: color-mix(in srgb, var(--accent-2, #7048e8) 9%, transparent); box-shadow: inset 3px 0 0 var(--accent-2, #7048e8); }
+.perm-search { width: 100%; box-sizing: border-box; margin-bottom: 12px; border-radius: 10px; }
+.perm-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.perm-item { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.perm-item b { display: block; font-size: .85rem; }
+.perm-item small { color: var(--text-3); font-size: .75rem; }
+.perm-item:disabled { cursor: default; opacity: .7; }
+.perm-item.on { border-color: color-mix(in srgb, var(--accent-2, #7048e8) 45%, var(--border)); background: color-mix(in srgb, var(--accent-2, #7048e8) 6%, transparent); }
+.perm-sw { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--border-strong); }
+.perm-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+.perm-item.on .perm-sw { background: var(--accent-2, #7048e8); }
+.perm-item.on .perm-sw::after { left: 17px; }
+.perm-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--text-3); font-size: .85rem; }
+@media (max-width: 900px) { .perm-grid { grid-template-columns: 1fr; } .perm-list { grid-template-columns: 1fr; } }

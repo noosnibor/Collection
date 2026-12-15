@@ -22,277 +22,181 @@
 <!-- Load Bar -->
 <Spinner IsVisible="@(__isSubmittingCollectionReport || __isSubmittingEndOfDayReport)" Message="Searching Records" />
 
-<!-- Banner -->
+<!-- Banner: plain title row; chips show how many detail records are loaded and the searched date range -->
 <Banner Title="Report Management"
-        Subtitle="Search for individual records"
+        Subtitle="Search for individual records and summarise giving"
         BackgroundImage="@Theme.ImageBackground"
-        Alignment="left" />
-
-        <br />
-
+        Alignment="left">
+    <span class="page-banner__chip">@__detailResults.Count() @(__detailResults.Count() == 1 ? "record" : "records")</span>
+    @if (__detailParameters.fdtmTransactionStartDate is not null && __detailParameters.fdtmTransactionEndDate is not null)
+    {
+        <span class="page-banner__chip">@__detailParameters.fdtmTransactionStartDate.Value.ToString("MMM dd") – @__detailParameters.fdtmTransactionEndDate.Value.ToString("MMM dd, yyyy")</span>
+    }
+</Banner>
 
 <!-- Tabs -->
 <Tabs @bind-ActiveTab="__currentTab">
 
     <Tab Id="detailreport" Label="Detail Report" Icon="">
         <Content>
-            <div class="card shadow-none border-1">
+            <div class="de-card rpt-detail">
+                <EditForm @ref="__detailForm" Model="__detailParameters" OnValidSubmit="OnValidDetailReportSubmit">
+                    <DataAnnotationsValidator />
 
-                <div class="filter-chip-section mb-1 ms-1 me-1">
-                    <h4 class="filter-section-label">Filters</h4>
-                    <p class="filter-hint">Select one or more filters to narrow your search.</p>
+                    @* ---------- Quick row: branch + one date range with presets + "More filters" ---------- *@
+                    <div class="rpt-quick">
+                        <div class="rpt-quick__branch">
+                            <label class="fw-semibold mb-2 label">Branch</label>
+                            <div class="fld">
+                                <InputSelect class="@($"select {(__detailParameters.fstrLocation == null ? "placeholder-shown" : "")}")" disabled="@(!CanChooseLocation)" @bind-Value="__detailParameters.fstrLocation">
+                                    @foreach (var req in VisibleLocations)
+                                    {
+                                        <option value="@req.fstrLocation">@req.fstrDescription</option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => __detailParameters.fstrLocation)" />
+                            </div>
+                        </div>
 
-                    <div class="chip-grid">
+                        <div class="rpt-quick__dates">
+                            <label class="fw-semibold mb-2 label">Transaction date</label>
+                            <div class="rpt-range">
+                                <div class="fld">
+                                    <InputDate @bind-Value="__detailParameters.fdtmTransactionStartDate"
+                                               class="@($"date {(__detailParameters.fdtmTransactionStartDate == null ? "placeholder" : "")}")"
+                                               max="@LocalTime.Today.ToString("yyyy-MM-dd")" />
+                                    <ValidationMessage For="@(() => __detailParameters.fdtmTransactionStartDate)" />
+                                </div>
+                                <span class="rpt-range__arrow" aria-hidden="true">→</span>
+                                <div class="fld">
+                                    <InputDate @bind-Value="__detailParameters.fdtmTransactionEndDate"
+                                               class="@($"date {(__detailParameters.fdtmTransactionEndDate == null ? "placeholder" : "")}")"
+                                               max="@LocalTime.Today.ToString("yyyy-MM-dd")" />
+                                    <ValidationMessage For="@(() => __detailParameters.fdtmTransactionEndDate)" />
+                                </div>
+                            </div>
+                        </div>
 
-                        <label class="filter-chip @(__filterBranch ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterBranch" />
-                            @*  <span class="chip-icon">🔖</span> *@
-                            <span class="chip-label">Branch</span>
-                        </label>
-
-                        <label class="filter-chip @(__filterFirstname ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterFirstname" />
-                            @* <span class="chip-icon">🪪</span> *@
-                            <span class="chip-label">First Name</span>
-                        </label>
-
-                        <label class="filter-chip @(__filterLastname ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterLastname" />
-                            @* <span class="chip-icon">🏢</span> *@
-                            <span class="chip-label">Last Name</span>
-                        </label>
-
-                        <label class="filter-chip @(__filterTransactionDate ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterTransactionDate" />
-                            @* <span class="chip-icon">📨</span> *@
-                            <span class="chip-label">Transaction Date</span>
-                        </label>
-
-                        <label class="filter-chip @(__filterMembership ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterMembership" />
-                            @* <span class="chip-icon">🕐</span> *@
-                            <span class="chip-label">Membership Status</span>
-                        </label>
-
-                        <label class="filter-chip @(__filterCollectionType ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterCollectionType" />
-                            @*  <span class="chip-icon">✅</span> *@
-                            <span class="chip-label">Collection Type</span>
-                        </label>
-
-                        <label class="filter-chip @(__filterPaymentType ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterPaymentType" />
-                            @* <span class="chip-icon">🗂️</span> *@
-                            <span class="chip-label">Payment Type</span>
-                        </label>
-
-                        <label class="filter-chip @(__filterCurrency ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterCurrency" />
-                            @* <span class="chip-icon">🗂️</span> *@
-                            <span class="chip-label">Currency</span>
-                        </label>
-
-
-                        <label class="filter-chip @(__filterAmount ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterAmount" />
-                            @* <span class="chip-icon">🗂️</span> *@
-                            <span class="chip-label">Amount</span>
-                        </label>
-
-                        <label class="filter-chip chip--all @(__filterAll ? "chip--active" : "")">
-                            <InputCheckbox class="d-none" @bind-Value="__filterAll" />
-                            @* <span class="chip-icon">🎛️</span> *@
-                            <span class="chip-label">All Filters</span>
-                        </label>
-
+                    <div class="rpt-presets" role="group" aria-label="Date presets">
+                        @foreach (var preset in DatePresets)
+                        {
+                            <button type="button" class="rpt-preset @(IsPresetActive(preset) ? "rpt-preset--on" : "")" @onclick="() => ApplyPreset(preset)">@preset.Label</button>
+                        }
                     </div>
-                </div>
+                        <button type="button" class="rpt-more-btn" aria-expanded="@(__showMoreFilters ? "true" : "false")" @onclick="() => __showMoreFilters = !__showMoreFilters">
+                            More filters
+                            @if (MoreFilterCount > 0) { <b>@MoreFilterCount</b> }
+                            <svg class="rpt-more-btn__chev @(__showMoreFilters ? "rpt-more-btn__chev--up" : "")" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+                        </button>
+                    </div>
 
-                <div class="card-body mt-4">
-                    <EditForm Model="__detailParameters" OnValidSubmit="OnValidDetailReportSubmit">
-                        <DataAnnotationsValidator />
-
-                        <div class="filter-params-grid">
-
-                            @if (__filterBranch || __filterAll)
-                            {
-                                <div class="filter-param-card">
-                                    <label class="param-label">Branch</label>
-                                    <InputSelect class="@($"select {(__detailParameters?.fstrLocation == null ? "placeholder-shown" : "")}")" disabled="@(!CanChooseLocation)" @bind-Value="__detailParameters!.fstrLocation">
-                                        @if (CanChooseLocation) { <option value=""></option> }
-                                        @foreach (var req in VisibleLocations)
-                                        {
-                                            <option value="@req.fstrLocation">@req.fstrDescription</option>
-                                        }
-                                    </InputSelect>
-                                    <ValidationMessage For="@(() => __detailParameters!.fstrLocation)" />
-                                </div>
-                            }
-
-                            @if (__filterTransactionDate || __filterAll)
-                            {
-                                <div class="filter-param-card filter-param-card--date-range">
-                                    <label class="param-label">Transaction Date</label>
-                                    <div class="date-range-row">
-                                        <div>
-                                            <small class="text-muted">Transaction From</small>
-                                            <InputDate @bind-Value="__detailParameters.fdtmTransactionStartDate"
-                                                       class="@($"date {(__detailParameters.fdtmTransactionStartDate == null ? "placeholder" : "")}")"
-                                                       max="@LocalTime.Today.ToString("yyyy-MM-dd")" />
-                                            <ValidationMessage For="@(() => __detailParameters.fdtmTransactionStartDate)" />
-                                        </div>
-                                        <div>
-                                            <small class="text-muted">Transaction To</small>
-                                            <InputDate @bind-Value="__detailParameters.fdtmTransactionEndDate"
-                                                       class="@($"date {(__detailParameters.fdtmTransactionEndDate == null ? "placeholder" : "")}")"
-                                                       max="@LocalTime.Today.ToString("yyyy-MM-dd")" />
-                                            <ValidationMessage For="@(() => __detailParameters.fdtmTransactionEndDate)" />
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-
-                            @if (__filterAmount || __filterAll)
-                            {
-                                <div class="filter-param-card filter-param-card--date-range">
-                                    <label class="param-label">Amount</label>
-                                    <div class="date-range-row">
-                                        <div>
-                                            <small class="text-muted">Local Amount From</small>
-                                            <InputNumber @bind-Value="__detailParameters.fcurAmountFrom"
-                                                         class="input" />
-                                            <ValidationMessage For="@(() => __detailParameters.fcurAmountFrom)" />
-                                        </div>
-                                        <div>
-                                            <small class="text-muted">Local Amount To</small>
-                                            <InputNumber @bind-Value="__detailParameters.fcurAmountTo"
-                                                         class="input" />
-                                            <ValidationMessage For="@(() => __detailParameters.fcurAmountTo)" />
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-
-                            @if (__filterFirstname || __filterAll)
-                            {
-                                <div class="filter-param-card">
-                                    <label class="param-label">First Name</label>
-                                    <InputText class="input"
-                                               @bind-Value="__detailParameters.fstrFirstname" />
-                                    <ValidationMessage For="@(() => __detailParameters.fstrFirstname)" />
-                                </div>
-                            }
-
-                            @if (__filterLastname || __filterAll)
-                            {
-                                <div class="filter-param-card">
-                                    <label class="param-label">Last Name</label>
-                                    <InputText class="input"
-                                               @bind-Value="__detailParameters.fstrLastname" />
-                                    <ValidationMessage For="@(() => __detailParameters.fstrLastname)" />
-                                </div>
-                            }
-
-
-                            @if (__filterMembership || __filterAll)
-                            {
-                                <div class="filter-param-card">
-                                    <label class="param-label">Membership</label>
-                                    <InputSelect class="@($"select {(__detailParameters?.flngMemberType == null ? "placeholder-shown" : "")}")" @bind-Value="__detailParameters.flngMemberType">
-                                        <option value=""></option>
-                                        @foreach (var req in __memberTypeModel)
-                                        {
-                                            <option value="@req.flngKey">@req.fstrType</option>
-                                        }
+                    @* ---------- More filters: a strict 4-column grid ---------- *@
+                    @if (__showMoreFilters)
+                    {
+                        <div class="rpt-more">
+                            <div>
+                                <label class="fw-semibold mb-2 label">First name</label>
+                                <div class="fld"><InputText placeholder="Any" class="input" @bind-Value="__detailParameters.fstrFirstname" /><ValidationMessage For="@(() => __detailParameters.fstrFirstname)" /></div>
+                            </div>
+                            <div>
+                                <label class="fw-semibold mb-2 label">Last name</label>
+                                <div class="fld"><InputText placeholder="Any" class="input" @bind-Value="__detailParameters.fstrLastname" /><ValidationMessage For="@(() => __detailParameters.fstrLastname)" /></div>
+                            </div>
+                            <div>
+                                <label class="fw-semibold mb-2 label">Local amount from</label>
+                                <div class="fld"><InputNumber placeholder="Any" class="input" @bind-Value="__detailParameters.fcurAmountFrom" /><ValidationMessage For="@(() => __detailParameters.fcurAmountFrom)" /></div>
+                            </div>
+                            <div>
+                                <label class="fw-semibold mb-2 label">Local amount to</label>
+                                <div class="fld"><InputNumber placeholder="Any" class="input" @bind-Value="__detailParameters.fcurAmountTo" /><ValidationMessage For="@(() => __detailParameters.fcurAmountTo)" /></div>
+                            </div>
+                            <div>
+                                <label class="fw-semibold mb-2 label">Membership</label>
+                                <div class="fld">
+                                    <InputSelect class="@($"select {(__detailParameters.flngMemberType == null ? "placeholder-shown" : "")}")" @bind-Value="__detailParameters.flngMemberType">
+                                        <option value="">Any</option>
+                                        @foreach (var req in __memberTypeModel) { <option value="@req.flngKey">@req.fstrType</option> }
                                     </InputSelect>
                                     <ValidationMessage For="@(() => __detailParameters.flngMemberType)" />
                                 </div>
-                            }
-
-                            @if (__filterPaymentType || __filterAll)
-                            {
-                                <div class="filter-param-card">
-                                    <label class="param-label">Payment Type</label>
-                                    <InputSelect class="@($"select {(__detailParameters?.flngPaymentType == null ? "placeholder-shown" : "")}")" @bind-Value="__detailParameters.flngPaymentType">
-                                        <option value=""></option>
-                                        @foreach (var req in __paymentTypeModel)
-                                        {
-                                            <option value="@req.flngKey">@req.fstrType</option>
-                                        }
-                                    </InputSelect>
-                                    <ValidationMessage For="@(() => __detailParameters.flngPaymentType)" />
-                                </div>
-                            }
-
-                            @if (__filterCollectionType || __filterAll)
-                            {
-                                <div class="filter-param-card">
-                                    <label class="param-label">Collection Type</label>
-                                    <InputSelect class="@($"select {(__detailParameters?.flngCollectionType == null ? "placeholder-shown" : "")}")" @bind-Value="__detailParameters.flngCollectionType">
-                                        <option value=""></option>
-                                        @foreach (var req in __collectionTypeModel)
-                                        {
-                                            <option value="@req.flngKey">@req.fstrType</option>
-                                        }
+                            </div>
+                            <div>
+                                <label class="fw-semibold mb-2 label">Collection type</label>
+                                <div class="fld">
+                                    <InputSelect class="@($"select {(__detailParameters.flngCollectionType == null ? "placeholder-shown" : "")}")" @bind-Value="__detailParameters.flngCollectionType">
+                                        <option value="">Any</option>
+                                        @foreach (var req in __collectionTypeModel) { <option value="@req.flngKey">@req.fstrType</option> }
                                     </InputSelect>
                                     <ValidationMessage For="@(() => __detailParameters.flngCollectionType)" />
                                 </div>
-                            }
-
-                            @if (__filterCurrency || __filterAll)
-                            {
-                                <div class="filter-param-card">
-                                    <label class="param-label">Currency</label>
-                                    <InputSelect class="@($"select {(__detailParameters?.fstrCurrencyType == null ? "placeholder-shown" : "")}")"
-                                                 @bind-Value="__detailParameters!.fstrCurrencyType">
-                                        <option value=""></option>
-                                        @foreach (var loc in __currencyModels)
-                                        {
-                                            <option value="@loc.fstrCurrency">@loc.fstrCurrencyType</option>
-                                        }
+                            </div>
+                            <div>
+                                <label class="fw-semibold mb-2 label">Payment type</label>
+                                <div class="fld">
+                                    <InputSelect class="@($"select {(__detailParameters.flngPaymentType == null ? "placeholder-shown" : "")}")" @bind-Value="__detailParameters.flngPaymentType">
+                                        <option value="">Any</option>
+                                        @foreach (var req in __paymentTypeModel) { <option value="@req.flngKey">@req.fstrType</option> }
                                     </InputSelect>
-                                    <ValidationMessage For="@(() => __detailParameters!.fstrCurrencyType)" />
+                                    <ValidationMessage For="@(() => __detailParameters.flngPaymentType)" />
                                 </div>
-                            }
-
-
+                            </div>
+                            <div>
+                                <label class="fw-semibold mb-2 label">Currency</label>
+                                <div class="fld">
+                                    <InputSelect class="@($"select {(__detailParameters.fstrCurrencyType == null ? "placeholder-shown" : "")}")" @bind-Value="__detailParameters.fstrCurrencyType">
+                                        <option value="">Any</option>
+                                        @foreach (var cur in __currencyModels) { <option value="@cur.fstrCurrency">@cur.fstrCurrencyType</option> }
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => __detailParameters.fstrCurrencyType)" />
+                                </div>
+                            </div>
                         </div>
+                    }
 
-                        <AuthorizeView Policy="Report.DetailSearch" Context="Collection">
-                            <Authorized>
-                                <div class="section-header d-flex justify-content-between align-items-center mt-5">
+                    @* ---------- Applied filters: one removable chip per value ---------- *@
+                    @{ var applied = AppliedFilters(); }
+                    @if (applied.Count > 0)
+                    {
+                        <div class="rpt-applied">
+                            <small>Applied</small>
+                            @foreach (var f in applied)
+                            {
+                                <span class="rpt-applied__chip">@f.Label<button type="button" aria-label="Remove @f.Label" @onclick="() => RemoveFilter(f)">×</button></span>
+                            }
+                            <button type="button" class="rpt-applied__clear" @onclick="ClearAppliedFilters">Clear all</button>
+                        </div>
+                    }
 
-                                    <div style="position: relative; z-index: 10;">
-                                        <button class="btn border-0 btn-primary align-content-center"
-                                                type="submit"
-                                                disabled="@__isSubmittingDetailReport">
-                                            <span>Search</span>
-                                        </button>
-                                        <button type="button"
-                                                class="btn btn-secondary"
-                                                @onclick="ResetProperties">
-                                            Clear
-                                        </button>
-                                        <button type="button"
-                                                class="btn btn-info"
-                                                disabled="@(__isExportingReport || !__detailResults.Any())"
-                                                @onclick="OnNewReportExportClickAsync">
-                                            <span>@(__isExportingReport ? "Exporting..." : "Export to Excel")</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </Authorized>
-                        </AuthorizeView>
+                    @* ---------- Actions (permission unchanged) ---------- *@
+                    <AuthorizeView Policy="Report.DetailSearch" Context="Collection">
+                        <Authorized>
+                            <div class="form-actions rpt-actions">
+                                <button class="btn border-0 btn-primary" type="submit" disabled="@__isSubmittingDetailReport">Search</button>
+                                <button type="button" class="btn rpt-ghost" @onclick="ResetProperties">Clear</button>
+                                <button type="button"
+                                        class="btn btn-outline-secondary ms-auto"
+                                        disabled="@(__isExportingReport || !__detailResults.Any())"
+                                        @onclick="OnNewReportExportClickAsync">
+                                    <span>@(__isExportingReport ? "Exporting..." : "Export to Excel")</span>
+                                </button>
+                            </div>
+                        </Authorized>
+                    </AuthorizeView>
+                </EditForm>
+            </div> @* end of the filter card *@
 
-                       
-                    </EditForm>
-                </div>
+            @* Stat strip: totals of the rows currently shown *@
+            <div class="rpt-stats">
+                <div><small>Total collected</small><b class="rpt-stats__total">@UserSession.CurrencyKey @__detailTotal.ToString("N2")</b></div>
+                <div><small>Records</small><b>@__detailResults.Count()</b></div>
+                <div><small>Top collection type</small><b>@(__detailTopCollectionType ?? "—")</b></div>
+                <div><small>Top payment type</small><b>@(__detailTopPaymentType ?? "—")</b></div>
+            </div>
 
-                <div class="card-footer">
-
+            @* The table is its own bordered card (no left title) *@
+            <div class="rpt-results">
                     <Table TItem="ReportModel"
                            Items="__detailResults"
-                           Title="Detail Report"
                            HeaderBackgroundColor="@Theme.TableHeaderColor"
                            SumSelector="@(s => s.fblnActive ? s.fcurLocalAmount : 0)"
                            SumPrefix="@UserSession.CurrencyKey"
@@ -330,10 +234,6 @@
                         </RowTemplate>
 
                     </Table>
-
-                     
-                </div>
-
             </div>
         </Content>
     </Tab>
@@ -345,75 +245,71 @@
 
                     <EditForm Model="__summaryParameters" OnValidSubmit="OnValidCollectionReportSubmit">
                         <DataAnnotationsValidator />
-                        <div class="row">
-                            <div class="col-md-4">
-                                <div class="mb-3">
+                        <div class="de-layout">
+<div class="de-main">
+<div class="de-card">
+<FormSection Title="Summary filters" Description="Choose a branch and the dates to summarise.">
+<div class="row g-3">
+                                <div class="col-sm-6">
                                     <label class="fw-semibold mb-2 label">Location</label>
-                                    <InputSelect class="@($"select {(__summaryParameters.fstrLocation == null ? "placeholder-shown" : "")}")" disabled="@(!CanChooseLocation)" @bind-Value="__summaryParameters.fstrLocation">
+                                    <div class="fld"><InputSelect class="@($"select {(__summaryParameters.fstrLocation == null ? "placeholder-shown" : "")}")" disabled="@(!CanChooseLocation)" @bind-Value="__summaryParameters.fstrLocation">
                                         @if (CanChooseLocation) { <option value="">Select All</option> }
                                         @foreach (var req in VisibleLocations)
                                         {
                                             <option value="@req.fstrLocation">@req.fstrDescription</option>
                                         }
                                     </InputSelect>
-                                    <ValidationMessage For="@(() => __summaryParameters.fstrLocation)" />
+                                    <ValidationMessage For="@(() => __summaryParameters.fstrLocation)" /></div>
                                 </div>
 
-                                <div class="mb-3">
+                                <div class="col-sm-6">
                                     <label class="fw-semibold mb-2 label">Transaction Start Date</label>
-                                    <InputDate @bind-Value="__summaryParameters.fdtmTransactionStart"
+                                    <div class="fld"><InputDate @bind-Value="__summaryParameters.fdtmTransactionStart"
                                                max="@LocalTime.Today.ToString("yyyy-MM-dd")"
                                                class="@($"date {(__summaryParameters.fdtmTransactionStart == null ? "placeholder" : "")}")" />
-                                    <ValidationMessage For="@(() => __summaryParameters.fdtmTransactionStart)" />
+                                    <ValidationMessage For="@(() => __summaryParameters.fdtmTransactionStart)" /></div>
                                 </div>
 
-                                <div class="mb-3">
+                                <div class="col-sm-6">
                                     <label class="fw-semibold mb-2 label">Transaction End Date</label>
-                                    <InputDate @bind-Value="__summaryParameters.fdtmTransactionEnd"
+                                    <div class="fld"><InputDate @bind-Value="__summaryParameters.fdtmTransactionEnd"
                                                class="@($"date {(__summaryParameters.fdtmTransactionEnd == null ? "placeholder" : "")}")" />
-                                    <ValidationMessage For="@(() => __summaryParameters.fdtmTransactionEnd)" />
+                                    <ValidationMessage For="@(() => __summaryParameters.fdtmTransactionEnd)" /></div>
                                 </div>
 
-                                <div class="mb-3">
+                                <div class="col-sm-6">
                                     <label class="fw-semibold mb-2 label">Collection #:</label>
-                                    <InputSelect class="@($"select {(__summaryParameters.flngCollectionNumber == null ? "placeholder-shown" : "")}")" @bind-Value="__summaryParameters.flngCollectionNumber">
+                                    <div class="fld"><InputSelect class="@($"select {(__summaryParameters.flngCollectionNumber == null ? "placeholder-shown" : "")}")" @bind-Value="__summaryParameters.flngCollectionNumber">
                                         <option value="">Select None</option>
-                                        @foreach (var req in StaticDataService.GetCollectionNumber())
+                                        @foreach (var req in StaticDataService.GetCollectionNumber().Where(n => n.flngCollectionNumberKey != 0))
                                         {
                                             <option value="@req.flngCollectionNumberKey">@req.fstrCollectionNumberType</option>
                                         }
                                     </InputSelect>
-                                    <ValidationMessage For="@(() => __summaryParameters.flngCollectionNumber)" />
+                                    <ValidationMessage For="@(() => __summaryParameters.flngCollectionNumber)" /></div>
                                 </div>
+</div>
+</FormSection>
 
-
-
-
-                                <AuthorizeView Policy="Report.SummarySearch" Context="Collection">
-                                    <Authorized>
-                                        <!-- Buttons -->
-                                        <div class="row mt-auto">
-                                            <div class="d-flex justify-content-between align-items-center">
-
-                                                <div class="d-flex gap-2">
-                                                    <button class="btn btn-primary" type="submit">Search Record</button>
+@* Actions (permissions unchanged) *@
+<div class="form-actions">
+<AuthorizeView Policy="Report.SummarySearch" Context="Collection">
+<Authorized>
+                                                    <button class="btn btn-primary" type="submit">Search record</button>
                                                     <button class="btn btn-secondary border-0" type="button" @onclick="ResetCollectionProperties">
-                                                        Discard Record
+                                                        Discard
                                                     </button>
-                                                </div>
-                                                <div></div>
-                                            </div>
-                                        </div>
-                                    </Authorized>
-                                </AuthorizeView>
+                                                </Authorized>
+</AuthorizeView>
+</div>
+</div>
+</div>
 
-
-                            </div>
-
-                            <div class="col-md-8">
+@* Live preview of the chosen filters *@
+<div class="de-side review-col">
                                 <InfoCard Model="@__summaryParameters"
-                                          Title="Review Collection Type Summary Report"
-                                          Subtitle="Ensure that the data entered is correct before submitting"
+                                          Title="Review summary report"
+                                          Subtitle="Check the details before you search"
                                           Img="/img/report.png" />
 
                             </div>
@@ -421,7 +317,7 @@
 
                     </EditForm>
 
-                    <div class="mt-10">
+                    <div class="rpt-results">
                         <SummaryReport TItem="SummaryModel"
                                        Title="Collections summary"
                                        Data="@__summaryResults"
@@ -446,63 +342,59 @@
 
                     <EditForm Model="__endOfDayParameters" OnValidSubmit="OnValidEndOfDayReportSubmit">
                         <DataAnnotationsValidator />
-                        <div class="row">
-                            <div class="col-md-4">
-                                <div class="mb-3">
+                        <div class="de-layout">
+<div class="de-main">
+<div class="de-card">
+<FormSection Title="End of day filters" Description="Choose a branch and the dates to report on.">
+<div class="row g-3">
+                                <div class="col-sm-6">
                                     <label class="fw-semibold mb-2 label">Location</label>
-                                    <InputSelect class="@($"select {(__endOfDayParameters.fstrLocation == null ? "placeholder-shown" : "")}")" disabled="@(!CanChooseLocation)" @bind-Value="__endOfDayParameters.fstrLocation">
+                                    <div class="fld"><InputSelect class="@($"select {(__endOfDayParameters.fstrLocation == null ? "placeholder-shown" : "")}")" disabled="@(!CanChooseLocation)" @bind-Value="__endOfDayParameters.fstrLocation">
                                         @if (CanChooseLocation) { <option value="">Select All</option> }
                                         @foreach (var req in VisibleLocations)
                                         {
                                             <option value="@req.fstrLocation">@req.fstrDescription</option>
                                         }
                                     </InputSelect>
-                                    <ValidationMessage For="@(() => __endOfDayParameters.fstrLocation)" />
+                                    <ValidationMessage For="@(() => __endOfDayParameters.fstrLocation)" /></div>
                                 </div>
 
-                                <div class="mb-3">
+                                <div class="col-sm-6">
                                     <label class="fw-semibold mb-2 label">Transaction Start Date</label>
-                                    <InputDate @bind-Value="__endOfDayParameters.fdtmTransactionStart"
+                                    <div class="fld"><InputDate @bind-Value="__endOfDayParameters.fdtmTransactionStart"
                                                max="@LocalTime.Today.ToString("yyyy-MM-dd")"
                                                class="@($"date {(__endOfDayParameters.fdtmTransactionStart == null ? "placeholder" : "")}")" />
-                                    <ValidationMessage For="@(() => __endOfDayParameters.fdtmTransactionStart)" />
+                                    <ValidationMessage For="@(() => __endOfDayParameters.fdtmTransactionStart)" /></div>
                                 </div>
 
-                                <div class="mb-3">
+                                <div class="col-sm-6">
                                     <label class="fw-semibold mb-2 label">Transaction End Date</label>
-                                    <InputDate @bind-Value="__endOfDayParameters.fdtmTransactionEnd"
+                                    <div class="fld"><InputDate @bind-Value="__endOfDayParameters.fdtmTransactionEnd"
                                                class="@($"date {(__endOfDayParameters.fdtmTransactionEnd == null ? "placeholder" : "")}")" />
-                                    <ValidationMessage For="@(() => __endOfDayParameters.fdtmTransactionEnd)" />
+                                    <ValidationMessage For="@(() => __endOfDayParameters.fdtmTransactionEnd)" /></div>
                                 </div>
+</div>
+</FormSection>
 
-
-                                <AuthorizeView Policy="Report.EODSearch" Context="Collection">
-                                    <Authorized>
-                                        <!-- Buttons -->
-                                        <div class="row mt-auto">
-                                            <div class="d-flex justify-content-between align-items-center">
-
-                                                <div class="d-flex gap-2">
-                                                    <button class="btn btn-primary" type="submit" disabled="@__isSubmittingEndOfDayReport">Search Record</button>
+@* Actions (permissions unchanged) *@
+<div class="form-actions">
+<AuthorizeView Policy="Report.EODSearch" Context="Collection">
+<Authorized>
+                                                    <button class="btn btn-primary" type="submit" disabled="@__isSubmittingEndOfDayReport">Search record</button>
                                                     <button class="btn btn-secondary border-0" type="button" @onclick="ResetEndOfDayProperties">
-                                                        Discard Record
+                                                        Discard
                                                     </button>
-                                                </div>
-                                                <div></div>
-                                            </div>
-                                        </div>
-                                    </Authorized>
-                                </AuthorizeView>
+                                                </Authorized>
+</AuthorizeView>
+</div>
+</div>
+</div>
 
-                               
-
-
-                            </div>
-
-                            <div class="col-md-8">
+@* Live preview of the chosen filters *@
+<div class="de-side review-col">
                                 <InfoCard Model="@__endOfDayParameters"
-                                          Title="Review End Of Day Summary Report"
-                                          Subtitle="Ensure that the data entered is correct before submitting"
+                                          Title="Review end of day report"
+                                          Subtitle="Check the details before you search"
                                           Img="/img/report.png" />
 
                             </div>
@@ -510,7 +402,7 @@
 
                     </EditForm>
 
-                    <div class="mt-10">
+                    <div class="rpt-results">
                         <PivotTable Table="__endOfDayTable"
                                     Title="End of day report"
                                     Subtitle="@($"Location: {__selectedLocation}")"
@@ -537,17 +429,8 @@
     private bool __isSubmittingEndOfDayReport;
     private bool __isExportingReport;
 
-    // Detail-report filter chips (which filter inputs are visible).
-    private bool __filterBranch = true;
-    private bool __filterFirstname;
-    private bool __filterLastname;
-    private bool __filterTransactionDate = true;
-    private bool __filterMembership;
-    private bool __filterCollectionType;
-    private bool __filterPaymentType;
-    private bool __filterCurrency;
-    private bool __filterAmount;
-    private bool __filterAll;
+    /// <summary>Detail report: whether the "More filters" grid is open.</summary>
+    private bool __showMoreFilters;
 
     #endregion
 
@@ -575,6 +458,139 @@
     private List<string> __endOfDayLocations = [];
     private string __selectedLocation = "";
     private DataTable? __endOfDayTable;
+
+    #endregion
+
+    #region Detail report – quick date presets, applied-filter chips
+
+    private sealed record DatePreset(string Label, DateTime From, DateTime To);
+
+    /// <summary>One removable chip in the "Applied" row.</summary>
+    private sealed record AppliedFilter(string Label, Action Remove);
+
+    /// <summary>Quick ranges, all relative to the user's local "today".</summary>
+    private IEnumerable<DatePreset> DatePresets
+    {
+        get
+        {
+            var today = LocalTime.Today.Date;
+            var weekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));        // Monday
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+            var lastMonthStart = monthStart.AddMonths(-1);
+
+            yield return new("Today", today, today);
+            yield return new("This week", weekStart, today);
+            yield return new("This month", monthStart, today);
+            yield return new("Last month", lastMonthStart, monthStart.AddDays(-1));
+            yield return new("This year", new DateTime(today.Year, 1, 1), today);
+        }
+    }
+
+    /// <summary>The detail form, kept so code-driven changes can tell the EditContext about them.</summary>
+    private EditForm? __detailForm;
+
+    /// <summary>
+    /// Changing the model from code does NOT touch the EditContext, so a field that was already
+    /// "invalid" kept its red state (and message) even though it now had a value. Notifying the
+    /// field makes the validator re-run for it and clears / sets the error correctly.
+    /// </summary>
+    private void NotifyDetailChanged(params string[] fields)
+    {
+        var context = __detailForm?.EditContext;
+        if (context is null) return;
+
+        foreach (var field in fields)
+            context.NotifyFieldChanged(context.Field(field));
+    }
+
+    private static readonly string[] DateFields =
+        [nameof(DetailReportDataTransferObject.fdtmTransactionStartDate), nameof(DetailReportDataTransferObject.fdtmTransactionEndDate)];
+
+    private void ApplyPreset(DatePreset preset)
+    {
+        __detailParameters.fdtmTransactionStartDate = preset.From;
+        __detailParameters.fdtmTransactionEndDate = preset.To;
+        NotifyDetailChanged(DateFields);          // re-validate both dates so the error state clears
+    }
+
+    private bool IsPresetActive(DatePreset preset) =>
+        __detailParameters.fdtmTransactionStartDate?.Date == preset.From &&
+        __detailParameters.fdtmTransactionEndDate?.Date == preset.To;
+
+    /// <summary>Number of "More filters" fields that currently have a value (shown as the badge).</summary>
+    private int MoreFilterCount => MoreFilters().Count;
+
+    /// <summary>Applied chips = the date range plus every "More filters" value.</summary>
+    private List<AppliedFilter> AppliedFilters()
+    {
+        var list = new List<AppliedFilter>();
+        var p = __detailParameters;
+
+        if (p.fdtmTransactionStartDate is not null && p.fdtmTransactionEndDate is not null)
+            list.Add(new($"Date: {p.fdtmTransactionStartDate:MMM dd} – {p.fdtmTransactionEndDate:MMM dd}", () => { p.fdtmTransactionStartDate = null; p.fdtmTransactionEndDate = null; }));
+
+        list.AddRange(MoreFilters());
+        return list;
+    }
+
+    private List<AppliedFilter> MoreFilters()
+    {
+        var list = new List<AppliedFilter>();
+        var p = __detailParameters;
+
+        if (!string.IsNullOrWhiteSpace(p.fstrFirstname)) list.Add(new($"First name: {p.fstrFirstname}", () => p.fstrFirstname = null));
+        if (!string.IsNullOrWhiteSpace(p.fstrLastname)) list.Add(new($"Last name: {p.fstrLastname}", () => p.fstrLastname = null));
+        if (p.fcurAmountFrom is not null) list.Add(new($"Amount from: {p.fcurAmountFrom:N2}", () => p.fcurAmountFrom = null));
+        if (p.fcurAmountTo is not null) list.Add(new($"Amount to: {p.fcurAmountTo:N2}", () => p.fcurAmountTo = null));
+        if (p.flngMemberType is not null) list.Add(new($"Membership: {__memberTypeModel.FirstOrDefault(m => m.flngKey == p.flngMemberType)?.fstrType}", () => p.flngMemberType = null));
+        if (p.flngCollectionType is not null) list.Add(new($"Collection type: {__collectionTypeModel.FirstOrDefault(m => m.flngKey == p.flngCollectionType)?.fstrType}", () => p.flngCollectionType = null));
+        if (p.flngPaymentType is not null) list.Add(new($"Payment type: {__paymentTypeModel.FirstOrDefault(m => m.flngKey == p.flngPaymentType)?.fstrType}", () => p.flngPaymentType = null));
+        if (!string.IsNullOrWhiteSpace(p.fstrCurrencyType)) list.Add(new($"Currency: {p.fstrCurrencyType}", () => p.fstrCurrencyType = null));
+
+        return list;
+    }
+
+    /// <summary>"Clear all" on the chip row: removes every applied value but keeps the branch.</summary>
+    private void ClearAppliedFilters()
+    {
+        foreach (var f in AppliedFilters()) f.Remove();
+        NotifyDetailChanged(AllFilterFields);
+    }
+
+    /// <summary>Removes one chip's value and re-validates the form fields.</summary>
+    private void RemoveFilter(AppliedFilter filter)
+    {
+        filter.Remove();
+        NotifyDetailChanged(AllFilterFields);
+    }
+
+    private static readonly string[] AllFilterFields = DateFields.Concat(
+    [
+        nameof(DetailReportDataTransferObject.fstrFirstname), nameof(DetailReportDataTransferObject.fstrLastname),
+        nameof(DetailReportDataTransferObject.fcurAmountFrom), nameof(DetailReportDataTransferObject.fcurAmountTo),
+        nameof(DetailReportDataTransferObject.flngMemberType), nameof(DetailReportDataTransferObject.flngCollectionType),
+        nameof(DetailReportDataTransferObject.flngPaymentType), nameof(DetailReportDataTransferObject.fstrCurrencyType)
+    ]).ToArray();
+
+    #endregion
+
+    #region Detail report – stat strip
+
+    /// <summary>Total local amount of the ACTIVE detail rows (matches the table's total row).</summary>
+    private decimal __detailTotal => __detailResults.Where(r => r.fblnActive).Sum(r => r.fcurLocalAmount);
+
+    /// <summary>The collection type with the largest local total, or null when nothing is loaded.</summary>
+    private string? __detailTopCollectionType => TopBy(r => r.fstrCollectionTypeKey);
+
+    /// <summary>The payment type with the largest local total, or null when nothing is loaded.</summary>
+    private string? __detailTopPaymentType => TopBy(r => r.fstrPaymentTypeKey);
+
+    private string? TopBy(Func<ReportModel, string?> key) =>
+        __detailResults.Where(r => r.fblnActive && !string.IsNullOrWhiteSpace(key(r)))
+                       .GroupBy(key)
+                       .OrderByDescending(g => g.Sum(r => r.fcurLocalAmount))
+                       .Select(g => g.Key)
+                       .FirstOrDefault();
 
     #endregion
 

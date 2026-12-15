@@ -43,10 +43,14 @@
             } catch (e) { /* storage blocked – still apply for this page */ }
             return apply(mode);
         },
-        /** Removes every stored value EXCEPT the theme choice (used when the app version changes). */
+        /** Removes every stored value EXCEPT the theme choice (and the recent-users list) (used when the app version changes). */
         clearStorageKeepTheme: function () {
             var keep = read();
+            // Also keep the sign-in page's "Recent on this computer" list across app updates.
+            var recent = null;
+            try { recent = localStorage.getItem('portal-recent-users'); } catch (e) { }
             try { localStorage.clear(); } catch (e) { }
+            try { if (recent) localStorage.setItem('portal-recent-users', recent); } catch (e) { }
             this.setMode(keep);
         }
     };

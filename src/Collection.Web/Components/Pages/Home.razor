@@ -17,37 +17,30 @@
 
 <div class="dash">
 
-    @* ---------- Welcome ---------- *@
+    @* ---------- Welcome banner: greeting, role and a glass strip of account facts ---------- *@
     <section class="dash-welcome">
-        <div class="dash-eyebrow">
-            <span class="pulse-dot"></span>
-            <span>@Session.LocationKey · @__dateLabel</span>
+        @* Decorative glass rings (purely visual) *@
+        <i class="dash-ring dash-ring--1" aria-hidden="true"></i>
+        <i class="dash-ring dash-ring--2" aria-hidden="true"></i>
+        <i class="dash-ring dash-ring--3" aria-hidden="true"></i>
+
+        <div class="dash-chips">
+            <span class="dash-chip"><span class="pulse-dot"></span>@__dateLabel</span>
+            <span class="dash-chip">@((MarkupString)Icons.Get("map-pin", "currentColor", 13))@(Session.LocationKey ?? "—")</span>
         </div>
 
-        <h1 class="dash-title">@GreetingPrefix(), @(Session.FullName ?? "there")</h1>
+        <h1 class="dash-title">@GreetingPrefix(), <strong>@(Session.FullName ?? "there")</strong></h1>
         <p class="dash-sub">
-            You are signed in as <strong>@Session.Role</strong>. Pick a module below to get started.
+            Signed in as <span class="dash-role">@(Session.Role ?? "—")</span>
+            Pick a module below to get started.
         </p>
-    </section>
 
-    @* ---------- Account facts ---------- *@
-    <section class="dash-facts" aria-label="Account summary">
-        <div class="dash-fact">
-            <span class="dash-fact__label">Location</span>
-            <span class="dash-fact__value">@(Session.LocationKey ?? "—")</span>
-        </div>
-        <div class="dash-fact">
-            <span class="dash-fact__label">Currency</span>
-            <span class="dash-fact__value">@(Session.CurrencyKey ?? "—")</span>
-        </div>
-        <div class="dash-fact">
-            <span class="dash-fact__label">Role</span>
-            <span class="dash-fact__value">@(Session.Role ?? "—")</span>
-        </div>
-        <div class="dash-fact">
-            <span class="dash-fact__label">Modules available</span>
-            <span class="dash-fact__value">@__allowed.Count</span>
-        </div>
+        <dl class="dash-facts" aria-label="Account summary">
+            <div class="dash-fact"><dt>Location</dt><dd>@(Session.LocationKey ?? "—")</dd></div>
+            <div class="dash-fact"><dt>Currency</dt><dd>@(Session.CurrencyKey ?? "—")</dd></div>
+            <div class="dash-fact"><dt>Role</dt><dd>@(Session.Role ?? "—")</dd></div>
+            <div class="dash-fact"><dt>Modules available</dt><dd>@__allowed.Count</dd></div>
+        </dl>
     </section>
 
     @* ---------- Giving chart (needs the end-of-day report permission) ---------- *@
@@ -67,9 +60,12 @@
         }
     }
 
-    @* ---------- Quick links ---------- *@
-    <section>
-        <h2 class="dash-section-title">Quick access</h2>
+    @* ---------- Quick access: one card per module the user may open ---------- *@
+    <section class="dash-quick">
+        <header class="dash-quick__head">
+            <h2 class="dash-section-title">Quick access <span class="dash-count">@__allowed.Count</span></h2>
+            <p class="dash-quick__sub">Jump straight to the modules you can use</p>
+        </header>
 
         @if (__allowed.Count == 0)
         {
@@ -82,13 +78,14 @@
             <div class="dash-grid">
                 @foreach (var tile in __allowed)
                 {
-                    <a class="dash-tile" href="@tile.Href">
-                        <span class="dash-tile__icon">@((MarkupString)Icons.Get(tile.Icon, "currentColor", 22))</span>
+                    @* --accent drives the icon chip tint, the hover border and the arrow colour. *@
+                    <a class="dash-tile" href="@tile.Href" style="--accent:@tile.Accent">
+                        <span class="dash-tile__icon">@((MarkupString)Icons.Get(tile.Icon, "currentColor", 20))</span>
                         <span class="dash-tile__text">
                             <span class="dash-tile__title">@tile.Title</span>
                             <span class="dash-tile__desc">@tile.Description</span>
                         </span>
-                        <span class="dash-tile__go">@((MarkupString)Icons.Get("chevron-right", "currentColor", 18))</span>
+                        <span class="dash-tile__go">@((MarkupString)Icons.Get("arrow-right", "currentColor", 14))</span>
                     </a>
                 }
             </div>
@@ -101,24 +98,26 @@
     #region Private Types
 
     /// <summary>A shortcut tile. <see cref="Policy"/> decides who can see it.</summary>
-    private sealed record Tile(string Title, string Description, string Href, string Icon, string Policy);
+    private sealed record Tile(string Title, string Description, string Href, string Icon, string Policy, string Accent);
 
     #endregion
 
     #region Private Fields
 
-    private string __dateLabel => LocalTime.Now.ToString("dddd, MMM d");
+    private string __dateLabel => LocalTime.Now.ToString("dddd, MMM d");   // e.g. "Monday, Dec 14"
 
+    // Shortcut tiles; Icon is a key understood by Icons.Get (same line icons as the sidebar),
+    // Accent is the tile's muted tint (same palette as the giving chart).
     private static readonly Tile[] __tiles =
     [
-        new("Data Entry",       "Record offerings and tithes",         "/CLLGRABS", "archive",     "DataEntry.View"),
-        new("Reports",          "Detail, summary and end-of-day",      "/report",   "chart",       "Report.View"),
-        new("Locations",        "Manage church locations",             "/LOCMR2YB", "globe",       "Location.View"),
-        new("Currencies",       "Exchange rates by location",          "/CURFC42S", "dollar-sign", "Currency.View"),
-        new("Collection Types", "Tithes, offerings, special funds",    "/VELM33UQ", "pie-chart",   "CollectionType.View"),
-        new("Member Types",     "Members, visitors and groups",        "/MEMMUQ44", "users",       "Member.View"),
-        new("Payment Types",    "Cash, cheque, card and transfer",     "/PYMRST02", "credit-card", "Payment.View"),
-        new("Users",            "Accounts, roles and access",          "/user",     "user-check",  "User.View")
+        new("Data Entry",       "Record offerings and tithes",         "/CLLGRABS", "archive",      "DataEntry.View", "#4f6bed"),
+        new("Reports",          "Detail, summary and end-of-day",      "/report",   "chart",          "Report.View", "#8b6fd6"),
+        new("Locations",        "Manage church locations",             "/LOCMR2YB", "globe",        "Location.View", "#2fa38f"),
+        new("Currencies",       "Exchange rates by location",          "/CURFC42S", "dollar-sign",        "Currency.View", "#e8a33d"),
+        new("Collection Types", "Tithes, offerings, special funds",    "/VELM33UQ", "pie-chart", "CollectionType.View", "#d9578f"),
+        new("Member Types",     "Members, visitors and groups",        "/MEMMUQ44", "users",      "Member.View", "#4f6bed"),
+        new("Payment Types",    "Cash, cheque, card and transfer",     "/PYMRST02", "credit-card",         "Payment.View", "#2fa38f"),
+        new("Users",            "Accounts, roles and access",          "/user",     "user-check",            "User.View", "#64748b")
     ];
 
     private List<Tile> __allowed = [];

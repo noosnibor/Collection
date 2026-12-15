@@ -12,64 +12,67 @@
 
 @attribute [Authorize(Policy = "CollectionType.View")]
 
+<!-- Loading overlay shown while a record is being saved -->
 <Spinner IsVisible="@__isSubmittingCollectionType" Message="Saving Record" />
 
-<!-- Banner -->
+<!-- Banner: plain title row; the chips show how many records exist and how many are active -->
 <Banner Title="Collection Type Management"
         Subtitle="Organize, track, and manage all collection types in the system"
         BackgroundImage="@Theme.ImageBackground"
-        Alignment="left" />
+        Alignment="left">
+    <span class="page-banner__chip">@__collectionTypeModel.Count() @(__collectionTypeModel.Count() == 1 ? "type" : "types")</span>
+    <span class="page-banner__chip">@__collectionTypeModel.Count(t => t.fblnActive) active</span>
+</Banner>
 
-<div class="card">
-    <div class="card-body">
-        <div class="row">
-            <div class="col-12">
+<div class="row">
+    <div class="col-12">
 
-                <EditForm Model="__collectionTypeParameter" OnValidSubmit="OnValidCollectionTypeSubmit">
-                    <DataAnnotationsValidator />
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="fw-semibold mb-1 label">Collection Type</label>
-                                <InputText class="input" @bind-Value="__collectionTypeParameter.fstrType" />
-                                <ValidationMessage For="@(() => __collectionTypeParameter.fstrType)" />
+        <!-- ===================== Form ===================== -->
+        <EditForm Model="__collectionTypeParameter" OnValidSubmit="OnValidCollectionTypeSubmit">
+            <DataAnnotationsValidator />
+            <div class="de-layout">
+                <div class="de-main">
+
+                    @* One card; hairline-separated actions form its footer (same as Data Entry). *@
+                    <div class="de-card">
+                        <FormSection Title="Collection Type details" Description="The name and where it is used.">
+                            <div class="row g-3 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="fw-semibold mb-2 label">Collection Type</label>
+                                    <div class="fld">
+                                        <InputText placeholder=" " class="input" @bind-Value="__collectionTypeParameter.fstrType" />
+                                        <ValidationMessage For="@(() => __collectionTypeParameter.fstrType)" />
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="fw-semibold mb-2 label">Location</label>
+                                    <div class="fld">
+                                        <InputSelect class="@($"select {(__collectionTypeParameter.fstrLocation == null ? "placeholder-shown" : "")}")" @bind-Value="__collectionTypeParameter.fstrLocation">
+                                            <option value=""></option>
+                                            @foreach (var req in __locationCurrencyModel)
+                                            {
+                                                <option value="@req.fstrLocation">@req.fstrDescription</option>
+                                            }
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => __collectionTypeParameter.fstrLocation)" />
+                                    </div>
+                                </div>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="fw-semibold mb-2 label">Location</label>
-                                <InputSelect class="@($"select {(__collectionTypeParameter.fstrLocation == null ? "placeholder-shown" : "")}")" @bind-Value="__collectionTypeParameter.fstrLocation">
-                                    <option value=""></option>
-                                    @foreach (var req in __locationCurrencyModel)
-                                    {
-                                        <option value="@req.fstrLocation">@req.fstrDescription</option>
-                                    }
-                                </InputSelect>
-                                <ValidationMessage For="@(() => __collectionTypeParameter.fstrLocation)" />
+                            <div class="checkbox d-flex align-items-center gap-2">
+                                <input class="formcheckinput" type="checkbox" id="chk-active" @bind="__collectionTypeParameter.fblnActive">
+                                <label class="formchecklabel mb-0 label" for="chk-active">Active</label>
                             </div>
+                        </FormSection>
 
-
-                            <div class="checkbox d-flex align-items-center gap-2 mb-4">
-                                <input class="formcheckinput" type="checkbox" @bind="__collectionTypeParameter.fblnActive">
-                                <label class="formchecklabel mb-0 label">Activate</label>
-                            </div>
-
-                            <!-- Buttons -->
+                        @* ---------- Actions (permissions unchanged) ---------- *@
+                        <div class="form-actions">
                             @if (__isUpdatingCollectionType)
                             {
                                 <AuthorizeView Policy="CollectionType.Update" Context="Collection">
                                     <Authorized>
-                                        <div class="row mt-auto">
-                                            <div class="d-flex justify-content-between align-items-center">
-
-                                                <div class="d-flex gap-2">
-                                                    <button class="btn btn-warning text-white" type="submit">Update Record</button>
-                                                    <button class="btn btn-secondary border-0" type="button" @onclick="ResetCollectionTypeProperties">
-                                                        Discard Record
-                                                    </button>
-                                                </div>
-                                                <div></div>
-                                            </div>
-                                        </div>
+                                        <button class="btn btn-warning text-white" type="submit">Update record</button>
+                                        <button class="btn btn-secondary border-0" type="button" @onclick="ResetCollectionTypeProperties">Discard</button>
                                     </Authorized>
                                 </AuthorizeView>
                             }
@@ -77,74 +80,58 @@
                             {
                                 <AuthorizeView Policy="CollectionType.Add" Context="Collection">
                                     <Authorized>
-                                        <div class="row mt-auto">
-                                            <div class="d-flex justify-content-between align-items-center">
-
-                                                <div class="d-flex gap-2">
-                                                    <button class="btn btn-success" type="submit">Save Record</button>
-                                                    <button class="btn btn-secondary border-0" type="button" @onclick="ResetCollectionTypeProperties">
-                                                        Discard Record
-                                                    </button>
-                                                </div>
-                                                <div></div>
-                                            </div>
-                                        </div>
+                                        <button class="btn btn-success" type="submit">Save record</button>
+                                        <button class="btn btn-secondary border-0" type="button" @onclick="ResetCollectionTypeProperties">Discard</button>
                                     </Authorized>
                                 </AuthorizeView>
                             }
-
-
-
-                        </div>
-
-                        <div class="col-md-6">
-                            <InfoCard Model="@__collectionTypeParameter"
-                                      Title="Review Collection Type"
-                                      Subtitle="Ensure that the data entered is correct before submitting"
-                                      Img="/img/collection.png" />
-
                         </div>
                     </div>
 
-                </EditForm>
-
-
-                <div class="mt-5">
-                    <Table TItem="CollectionTypeModel"
-                           Items="__collectionTypeModel"
-                           Title="Collection Type"
-                           OnRowClick="SelectedCollectionType"
-                           SearchFilter="SearchCollectionType"
-                           AllowFiltering="true"
-                           HeaderBackgroundColor="@Theme.TableHeaderColor"
-                           ColumnSpan="4"
-                           IsInactive="@( u => !u.fblnActive)">
-
-                        <HeaderTemplate>
-                            <th>Collection Type</th>
-                            <th>Location</th>
-                            <th>Status</th>
-                            <th>When</th>
-                        </HeaderTemplate>
-
-                        <RowTemplate Context="collectionType">
-                            <td>@collectionType.fstrType</td>
-                            <td>@collectionType.fstrLocation</td>
-                            <td>
-                                <span class="badge @(collectionType.fblnActive ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
-                                    @(collectionType.fblnActive ? "Active" : "Inactive")
-                                </span>
-                            </td>
-                            <td class="text-muted">
-                                @LocalTime.ToLocal(collectionType.fdtmWhen).ToString("MMM dd, yyyy hh:mm:ss tt")
-                            </td>
-                        </RowTemplate>
-
-                    </Table>
                 </div>
 
+                @* Live preview of the record being edited *@
+                <div class="de-side review-col">
+                    <InfoCard Model="@__collectionTypeParameter"
+                              Title="Review collection type"
+                              Subtitle="Check the details before you save"
+                              Img="/img/collection.png" />
+                </div>
             </div>
+        </EditForm>
+
+        <!-- ===================== Table (the table is the bordered card; no left title) ===================== -->
+        <div class="de-table-gap">
+            <Table TItem="CollectionTypeModel"
+                   Items="__collectionTypeModel"
+                   OnRowClick="SelectedCollectionType"
+                   SearchFilter="SearchCollectionType"
+                   AllowFiltering="true"
+                   HeaderBackgroundColor="@Theme.TableHeaderColor"
+                   ColumnSpan="4"
+                   IsInactive="@(u => !u.fblnActive)">
+
+                <HeaderTemplate>
+                    <th>Collection Type</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th>When</th>
+                </HeaderTemplate>
+
+                <RowTemplate Context="collectionType">
+                    <td>@collectionType.fstrType</td>
+                    <td>@collectionType.fstrLocation</td>
+                    <td>
+                        <span class="badge @(collectionType.fblnActive ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                            @(collectionType.fblnActive ? "Active" : "Inactive")
+                        </span>
+                    </td>
+                    <td class="text-muted">@LocalTime.ToLocal(collectionType.fdtmWhen).ToString("MMM dd, yyyy hh:mm:ss tt")</td>
+                </RowTemplate>
+
+            </Table>
         </div>
+
     </div>
 </div>
 
@@ -155,13 +142,16 @@
     /// <summary>The form model bound to the add / edit form.</summary>
     private CollectionTypeDataTransferObject __collectionTypeParameter = new();
 
+    /// <summary>Every record (shown in the table; also drives the header chips).</summary>
     private IEnumerable<CollectionTypeModel> __collectionTypeModel = [];
-    private IEnumerable<LocationModel> __locationModel = [];
 
     /// <summary>Active locations only – these fill the "Location" drop-down.</summary>
     private IEnumerable<LocationModel> __locationCurrencyModel = [];
 
+    /// <summary>True when an existing row is being edited (update instead of insert).</summary>
     private bool __isUpdatingCollectionType;
+
+    /// <summary>True while a save is in progress (drives the spinner and blocks double clicks).</summary>
     private bool __isSubmittingCollectionType;
 
     #endregion
@@ -183,9 +173,9 @@
     {
         try
         {
-            __locationModel = await LocationRepository.SelectLocation();
+            var locations = await LocationRepository.SelectLocation();
             __collectionTypeModel = await CollectionTypeRepository.SelectCollectionType();
-            __locationCurrencyModel = __locationModel.Where(x => x.fblnActive).ToList();
+            __locationCurrencyModel = locations.Where(x => x.fblnActive).ToList();
         }
         catch (Exception ex)
         {

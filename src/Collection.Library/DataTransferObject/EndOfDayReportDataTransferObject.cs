@@ -15,9 +15,11 @@ public class EndOfDayReportDataTransferObject : IValidatableObject
     public string? fstrReportLocation { get; set; }
 
     [DisplayName("Start")]
+    [Required(ErrorMessage = "The start date is required")]
     public DateTime? fdtmTransactionStart { get; set; } = default;
 
     [DisplayName("End")]
+    [Required(ErrorMessage = "The end date is required")]
     public DateTime? fdtmTransactionEnd { get; set; } = default;
 
     #endregion

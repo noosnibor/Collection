@@ -19,11 +19,14 @@
     }
     else
     {
-        @* ---------- Latest day ---------- *@
+        @* ---------- Latest day: total, segmented bar and breakdown table ---------- *@
         <div class="giving-card">
-            <h2 class="giving-title">@(Summary.LatestIsToday ? "Received today" : $"Last recorded day · {Summary.LatestDay:ddd, MMM d}")</h2>
+            <div class="giving-eyebrow">@(Summary.LatestIsToday ? "Received today" : "Last recorded day")</div>
+            <h2 class="giving-title">@Summary.LatestDay!.Value.ToString("dddd, MMM d", CultureInfo.CurrentCulture)</h2>
+
             <div class="giving-total num">
-                <small>@Currency</small>@Summary.LatestTotal.ToString("N2", CultureInfo.CurrentCulture)
+                <small>@Currency</small>
+                <b>@TotalWhole</b><span>@TotalCents</span>
             </div>
 
             <div class="giving-seg" role="img" aria-label="@SegmentLabel">
@@ -33,34 +36,60 @@
                 }
             </div>
 
-            <ul class="giving-legend">
-                @foreach (var s in Summary.LatestSlices)
-                {
-                    <li>
-                        <span class="giving-key"><span class="giving-sw" style="background:@Color(s.ColorIndex)"></span>@s.Name</span>
-                        <span class="giving-val num">@Currency @Money(s.Amount)</span>
-                        <span class="giving-share">@Share(s.Amount, Summary.LatestTotal) of the day</span>
-                    </li>
-                }
-            </ul>
+            <table class="giving-table num">
+                <tbody>
+                    @foreach (var s in Summary.LatestSlices)
+                    {
+                        <tr>
+                            <td><span class="giving-dot" style="background:@Color(s.ColorIndex)"></span>@s.Name</td>
+                            <td class="giving-amount">@Currency @Money(s.Amount)</td>
+                            <td class="giving-pct"><span class="giving-chip">@Share(s.Amount, Summary.LatestTotal)</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
 
-        @* ---------- Weekly chart ---------- *@
+        @* ---------- Weekly chart: gridlines, stacked bars, hover tooltip ---------- *@
         <div class="giving-card">
+            <div class="giving-eyebrow">Weekly trend</div>
             <h2 class="giving-title">Last @Summary.Weeks.Count weeks</h2>
             <p class="giving-sub">Total received each week (Sunday to Saturday), split by collection. The bold date is the current week.</p>
 
-            <div class="giving-bars" role="group" aria-label="Weekly totals">
-                @foreach (var w in Summary.Weeks)
+            <div class="giving-plot" style="height:@(PlotHeight)px">
+                @* Faint horizontal gridlines with a compact value label *@
+                @foreach (var tick in Ticks)
                 {
-                    <div class="giving-bar @(w.IsCurrent ? "is-current" : "")" role="img" aria-label="@WeekLabel(w)" title="@WeekLabel(w)">
-                        @foreach (var s in w.Slices.Where(s => s.Amount > 0))
-                        {
-                            <i style="height:@Height(s.Amount);background:@Color(s.ColorIndex)"></i>
-                        }
-                    </div>
+                    <div class="giving-grid" style="bottom:@Px(tick)"><span>@Compact(tick)</span></div>
                 }
+
+                <div class="giving-bars" role="group" aria-label="Weekly totals">
+                    @foreach (var w in Summary.Weeks)
+                    {
+                        <div class="giving-bar @(w.IsCurrent ? "is-current" : "")" tabindex="0" role="img" aria-label="@WeekLabel(w)">
+                            <div class="giving-stack">
+                                @foreach (var s in w.Slices.Where(s => s.Amount > 0))
+                                {
+                                    <i style="height:@Px(s.Amount);background:@Color(s.ColorIndex)"></i>
+                                }
+                            </div>
+
+                            @if (w.Total > 0)
+                            {
+                                @* Tooltip is pure CSS (shown on hover / keyboard focus). *@
+                                <div class="giving-tip" aria-hidden="true">
+                                    <b>Week of @w.Label · @Currency @Money(w.Total)</b>
+                                    @foreach (var s in w.Slices)
+                                    {
+                                        <div><span><span class="giving-dot" style="background:@Color(s.ColorIndex)"></span>@s.Name</span><span>@Money(s.Amount)</span></div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
             </div>
+
             <div class="giving-axis" aria-hidden="true">
                 @foreach (var w in Summary.Weeks)
                 {
@@ -68,10 +97,10 @@
                 }
             </div>
 
-            <ul class="giving-legend giving-legend--inline">
+            <ul class="giving-legend">
                 @foreach (var name in Summary.Collections)
                 {
-                    <li><span class="giving-key"><span class="giving-sw" style="background:@Color(Summary.Collections.ToList().IndexOf(name))"></span>@name</span></li>
+                    <li><span class="giving-dot" style="background:@Color(Summary.Collections.ToList().IndexOf(name))"></span>@name</li>
                 }
             </ul>
         </div>
@@ -92,8 +121,46 @@
 
     #region Private Fields
 
-    /// <summary>Plot height in pixels that the tallest week fills.</summary>
-    private const double PlotHeight = 180;
+    /// <summary>Plot height in pixels (the gridline scale tops out at <see cref="ScaleMax"/>).</summary>
+    private const double PlotHeight = 200;
+
+    #endregion
+
+    #region Scale
+
+    /// <summary>Highest weekly total rounded up to a "nice" number (1, 2, 2.5, 5 or 10 × a power of ten).</summary>
+    private decimal ScaleMax
+    {
+        get
+        {
+            var max = Summary?.Weeks.Max(w => w.Total) ?? 0;
+            if (max <= 0) return 1;
+
+            var magnitude = (decimal)Math.Pow(10, Math.Floor(Math.Log10((double)max)));
+            foreach (var step in new[] { 1m, 2m, 2.5m, 5m, 10m })
+                if (max <= step * magnitude) return step * magnitude;
+
+            return 10 * magnitude;
+        }
+    }
+
+    /// <summary>Gridline values: half and full scale.</summary>
+    private IEnumerable<decimal> Ticks => [ScaleMax / 2, ScaleMax];
+
+    /// <summary>Converts an amount to a pixel length on the plot (at least 2px so tiny weeks stay visible).</summary>
+    private string Px(decimal amount)
+    {
+        var px = amount <= 0 ? 0 : Math.Max(2, (double)(amount / ScaleMax) * PlotHeight);
+        return px.ToString("0.#", CultureInfo.InvariantCulture) + "px";
+    }
+
+    /// <summary>Short axis label, e.g. 2.5M or 500K.</summary>
+    private static string Compact(decimal v) => v switch
+    {
+        >= 1_000_000m => (v / 1_000_000m).ToString("0.##", CultureInfo.InvariantCulture) + "M",
+        >= 1_000m     => (v / 1_000m).ToString("0.##", CultureInfo.InvariantCulture) + "K",
+        _             => v.ToString("0.##", CultureInfo.InvariantCulture)
+    };
 
     #endregion
 
@@ -104,20 +171,16 @@
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.CurrentCulture);
 
+    /// <summary>The headline total split into whole part and cents so the cents can be shown lighter.</summary>
+    private string TotalWhole => Summary!.LatestTotal.ToString("N0", CultureInfo.CurrentCulture);
+    private string TotalCents => Money(Summary!.LatestTotal)[^3..];
+
     private static string Share(decimal part, decimal whole) =>
         whole <= 0 ? "0%" : ((double)(part / whole * 100)).ToString("0.#", CultureInfo.InvariantCulture) + "%";
 
     /// <summary>CSS width (percent) of a segment; invariant culture keeps the dot decimal separator.</summary>
     private static string Pct(decimal part, decimal whole) =>
         whole <= 0 ? "0%" : $"{(double)(part / whole * 100):0.##}%".Replace(',', '.');
-
-    private string Height(decimal amount)
-    {
-        var max = Summary?.Weeks.Max(w => w.Total) ?? 0;
-        if (max <= 0) return "0px";
-        var px = Math.Max(2, (double)(amount / max) * PlotHeight);
-        return px.ToString("0.#", CultureInfo.InvariantCulture) + "px";
-    }
 
     private string SegmentLabel =>
         string.Join(", ", Summary!.LatestSlices.Select(s => $"{s.Name} {Share(s.Amount, Summary.LatestTotal)}"));

@@ -8,12 +8,12 @@
 
 <div class="sidebar-app">
     <aside class="sidebar">
-        <div class="sidebar-header">
-            <div class="sidebar-avatar">@GetInitial(UserName)</div>
-            <div class="sidebar-user-info">
-                <div class="sidebar-user-name">@UserName</div>
-                <div class="sidebar-user-app">@AppName</div>
-            </div>
+        @* Product brand (moved here from the top bar) *@
+        <div class="sidebar-brand">
+            <span class="sidebar-brand__mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M6 9h12" /></svg>
+            </span>
+            <span class="sidebar-brand__name">WAFIF <span>Collection Management</span></span>
         </div>
 
         <div class="sidebar-search">
@@ -38,17 +38,7 @@
                         <div class="sidebar-item locked"
                              title="@(string.IsNullOrEmpty(auth.LockReason) ? "You don't have access to this item" : auth.LockReason)"
                              @onclick="() => OnLockedClicked(item)">
-                            @if (!string.IsNullOrEmpty(item.SvgPath))
-                            {
-                                @* <svg class="sidebar-icon" width="18" height="18" viewBox="0 0 24 24"
-                                     xmlns="http://www.w3.org/2000/svg"
-                                     aria-hidden="true">
-                                    @((MarkupString)item.SvgPath)
-                                </svg> *@
-                                <span class="sidebar-icon">
-                                    @((MarkupString)GetIconSvg(item.SvgPath, "currentColor", 18))
-                                </span>
-                            }
+                            @ItemIcon(item)
                             <span class="sidebar-label">@((MarkupString)Highlight(item.Label))</span>
                             <span class="sidebar-lock" aria-label="Locked">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
@@ -64,17 +54,7 @@
                                  Match="@(item.ExactMatch ? NavLinkMatch.All : NavLinkMatch.Prefix)"
                                  href="@item.Href">
 
-                            @if (!string.IsNullOrEmpty(item.SvgPath))
-                            {
-                                @* <svg class="sidebar-icon" width="18" height="18" viewBox="0 0 24 24"
-                                     xmlns="http://www.w3.org/2000/svg"
-                                     aria-hidden="true">
-                                    @((MarkupString)item.SvgPath)
-                                </svg> *@
-                                <span class="sidebar-icon">
-                                    @((MarkupString)GetIconSvg(item.SvgPath, "currentColor", 18))
-                                </span>
-                            }
+                            @ItemIcon(item)
                             <span class="sidebar-label">@((MarkupString)Highlight(item.Label))</span>
 
                             @if (!string.IsNullOrEmpty(item.Badge))
@@ -91,6 +71,7 @@
                 <div class="sidebar-empty">No matches</div>
             }
         </nav>
+
     </aside>
 </div>
 
@@ -121,8 +102,6 @@
         public string? RequiredPolicy { get; set; }
     }
 
-    [Parameter] public string UserName { get; set; } = "User";
-    [Parameter] public string AppName { get; set; } = "";
     [Parameter] public string SearchPlaceholder { get; set; } = "";
     [Parameter] public IReadOnlyList<SidebarItem> Items { get; set; } = Array.Empty<SidebarItem>();
     [Parameter] public EventCallback<SidebarItem> OnItemSelected { get; set; }
@@ -247,9 +226,6 @@
                current.StartsWith(href.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
     }
 
-    private string GetInitial(string name) =>
-        string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpper();
-
     private string Highlight(string text)
     {
         var term = SidebarSearch?.Trim() ?? "";
@@ -266,6 +242,13 @@
     }
 
     #region Icon helper
+    /// <summary>Renders the item's line icon (nothing when the item has none).</summary>
+    private RenderFragment ItemIcon(SidebarItem item) => builder =>
+    {
+        if (!string.IsNullOrEmpty(item.SvgPath))
+            builder.AddMarkupContent(0, $"<span class=\"sidebar-icon\">{GetIconSvg(item.SvgPath, "currentColor", 20)}</span>");
+    };
+
     private string GetIconSvg(string icon, string color, int size) => Icons.Get(icon, color, size);
     #endregion
 }
