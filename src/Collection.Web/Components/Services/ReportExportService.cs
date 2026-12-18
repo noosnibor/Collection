@@ -1,4 +1,5 @@
 using ClosedXML.Excel;
+using Collection.Data;
 using Collection.Library.Model;
 using Collection.Library.Service;
 using QuestPDF.Fluent;
@@ -268,6 +269,49 @@ public sealed class ReportExportService
         }
 
         sheet.Columns().AdjustToContents();
+        sheet.SheetView.FreezeRows(1);
+
+        return Save(workbook);
+    }
+
+    #endregion
+
+    #region Database Admin Query Export (Excel)
+
+    /// <summary>Builds the Excel file for the results of a Database Admin query, exactly as returned (times are UTC).</summary>
+    public byte[] QueryToExcel(QueryResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Results");
+        WriteHeader(sheet, result.Columns);
+
+        for (var r = 0; r < result.Rows.Count; r++)
+        {
+            for (var c = 0; c < result.Columns.Count; c++)
+            {
+                var cell = sheet.Cell(r + 2, c + 1);
+                switch (result.Rows[r][c])
+                {
+                    case null: break;
+                    case decimal or double or float or int or long or short or byte:
+                        cell.SetValue(Convert.ToDecimal(result.Rows[r][c], CultureInfo.InvariantCulture));
+                        break;
+                    case DateTime date:
+                        cell.SetValue(date);
+                        cell.Style.DateFormat.Format = "yyyy-mm-dd hh:mm:ss";
+                        break;
+                    case var value:
+                        // Excel allows at most 32,767 characters in a cell.
+                        var text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+                        SetText(cell, text.Length > 32000 ? text[..32000] : text);
+                        break;
+                }
+            }
+        }
+
+        sheet.Columns().AdjustToContents(1, Math.Min(result.Rows.Count + 1, 100));
         sheet.SheetView.FreezeRows(1);
 
         return Save(workbook);

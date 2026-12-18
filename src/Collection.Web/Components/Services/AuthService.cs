@@ -22,6 +22,12 @@ public interface IAuthService
     /// </summary>
     Task<(bool Success, string Message)> ValidateCredentials(LoginDataTransferObject model,
                                                              CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks the signed-in user for their password again before something that cannot be undone.
+    /// True only when it is correct and the account is still active.
+    /// </summary>
+    Task<bool> ConfirmPassword(string? password, CancellationToken cancellationToken = default);
 }
 
 #endregion
@@ -121,6 +127,33 @@ public class AuthService(IUserRepository userRepository,
             __logger.LogError(ex, "Login failed unexpectedly for user {Username}", model?.fstrUsername);
             return (false, "Unable to sign in right now. Please try again or contact the administrator.");
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ConfirmPassword(string? password, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(password) || !__userSessionService.IsAuthenticated) return false;
+
+        if (__userSessionService.IsBuiltInSystemAdmin)
+            return __systemAdmin.IsConfigured && MatchesHash(password, __systemAdmin.PasswordHash);
+
+        var username = __userSessionService.Username;
+        if (string.IsNullOrWhiteSpace(username)) return false;
+
+        var users = await __userRepository.SelectUser(username: username, cancellationToken: cancellationToken);
+        var user = users.FirstOrDefault(u => string.Equals(u.fstrUsername, username, StringComparison.OrdinalIgnoreCase));
+
+        // A temporary password is never enough here: it has to be replaced at sign-in first.
+        return user is { fblnPasswordChanged: true }
+            && ValidateAccountState(user) is null
+            && MatchesHash(password, user.fstrPassword);
+    }
+
+    /// <summary>Checks a typed password against a BCrypt hash. A missing or malformed hash simply never matches.</summary>
+    private static bool MatchesHash(string typed, string? hash)
+    {
+        try { return !string.IsNullOrWhiteSpace(hash) && BCrypt.Net.BCrypt.Verify(typed.Trim(), hash.Trim()); }
+        catch (Exception) { return false; }
     }
 
     #endregion

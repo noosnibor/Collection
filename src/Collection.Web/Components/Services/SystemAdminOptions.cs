@@ -27,6 +27,9 @@ public class SystemAdminOptions
     /// <summary>A BCrypt hash of the password. A plain-text password is never accepted.</summary>
     public string? PasswordHash { get; set; }
 
+    /// <summary>True when the account is switched on and complete, so it can be used to sign in.</summary>
+    public bool IsConfigured => Enabled && !string.IsNullOrWhiteSpace(Username) && !string.IsNullOrWhiteSpace(PasswordHash);
+
     /// <summary>Name shown in the header. Defaults to "System Administrator".</summary>
     public string? FullName { get; set; }
 

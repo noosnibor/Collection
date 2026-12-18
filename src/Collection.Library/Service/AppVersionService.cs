@@ -11,7 +11,7 @@ public class AppVersionService
     #region Constants
 
     /// <summary>Bump this value on every release that changes claims, permissions or cached data.</summary>
-    private const string __version = "1.2.0";
+    private const string __version = "27";
 
     #endregion
 

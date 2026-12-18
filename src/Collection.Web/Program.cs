@@ -20,6 +20,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Built-in System Admin (configured on the server, not stored in the database).
 builder.Services.Configure<SystemAdminOptions>(builder.Configuration.GetSection(SystemAdminOptions.SectionName));
 
+// Database Admin page: deleting stays off unless the site turns it on (DatabaseAdmin__AllowDelete).
+builder.Services.Configure<DatabaseAdminOptions>(builder.Configuration.GetSection(DatabaseAdminOptions.SectionName));
+
 #region Blazor
 
 builder.Services.AddRazorComponents()
@@ -44,6 +47,8 @@ builder.Services.AddScoped<IReportRepository, ReportRepository>();
 builder.Services.AddScoped<IPeriodRepository, PeriodRepository>();
 builder.Services.AddScoped<ISnapshotRepository, SnapshotRepository>();
 builder.Services.AddScoped<IPermissionRepository, PermissionRepository>();
+builder.Services.AddScoped<IDatabaseAdminAccess, DatabaseAdminAccess>();
+builder.Services.AddScoped<IDatabaseAdminRepository, DatabaseAdminRepository>();
 
 #endregion
 
@@ -67,6 +72,11 @@ builder.Services.AddAuthorizationCore(options =>
         options.AddPolicy(permission!, policy =>
             policy.Requirements.Add(new PermissionRequirementService(permission!)));
     }
+
+    // System Admins only. Not a permission, so it can never be granted to another role in the User module.
+    options.AddPolicy(PortalPolicies.SystemAdminOnly, policy => policy.RequireAssertion(context =>
+        context.User.Identity?.IsAuthenticated == true
+        && (context.User.HasClaim(PortalClaims.SystemAdmin, "true") || context.User.HasClaim(PortalClaims.Role, "System Admin"))));
 });
 
 #endregion
@@ -81,6 +91,7 @@ builder.Services.AddScoped<ChangePasswordMoveableObject>();
 builder.Services.AddScoped<ThemeService>();
 builder.Services.AddScoped<LocalTimeService>();  // shows stored UTC times in the viewer's own time zone
 builder.Services.AddScoped<ReportExportService>();
+builder.Services.AddScoped<IDatabaseAdminService, DatabaseAdminService>();  // System Admin only: queries and deleting records
 
 // Snapshot: removes old recordings once a day (does nothing while Snapshot:Enabled is false).
 builder.Services.AddHostedService<SnapshotRetentionService>();
@@ -107,8 +118,14 @@ app.UseHttpsRedirection();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+
+// BUG FIX: refreshing a page, or opening its address directly, gave a server error. The web server saw the page's
+// [Authorize] and tried to check the sign-in itself, but the sign-in lives in the Blazor connection, not in a cookie.
+// The check is NOT removed: the server only sends an empty shell here (prerendering is off in App.razor), and
+// AuthorizeRouteView in Routes.razor still refuses the page or sends the person back to the home page.
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode()
+    .AllowAnonymous();
 
 #endregion
 

@@ -147,7 +147,8 @@
         new() { Label = "Report Module",          Href = "/report",                      SvgPath = "chart",       RequiredPolicy = "Report.View" },
         new() { Label = "Financial Periods",      Href = "/PRDC7X2Q",                    SvgPath = "calendar",    RequiredPolicy = "Period.View" },
         new() { Label = "User Module",            Href = "/user",                        SvgPath = "user-check",  RequiredPolicy = "User.View" },
-        new() { Label = "Snapshot",               Href = "/SNPV8K3M",                    SvgPath = "video",       RequiredPolicy = "Snapshot.View" }
+        new() { Label = "Snapshot",               Href = "/SNPV8K3M",                    SvgPath = "video",       RequiredPolicy = "Snapshot.View" },
+        new() { Label = "Database Admin",         Href = "/DBAK4T7W",                    SvgPath = "database",    RequiredPolicy = PortalPolicies.SystemAdminOnly }
     ];
 
     #endregion
@@ -170,7 +171,8 @@
     private List<NavMenu.SidebarItem> SearchResults =>
         string.IsNullOrWhiteSpace(__search)
             ? []
-            : __menuItems.Where(i => i.Label.Contains(__search.Trim(), StringComparison.OrdinalIgnoreCase)).Take(6).ToList();
+            : __menuItems.Where(i => i.RequiredPolicy != PortalPolicies.SystemAdminOnly || Session.IsSystemAdmin)
+                         .Where(i => i.Label.Contains(__search.Trim(), StringComparison.OrdinalIgnoreCase)).Take(6).ToList();
 
     /// <summary>Enter opens the first match; Escape clears the search.</summary>
     private void OnSearchKey(KeyboardEventArgs e)

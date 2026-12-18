@@ -1,0 +1,604 @@
+@page "/DBAK4T7W"
+
+@rendermode InteractiveServer
+
+@implements IDisposable
+@inject IDatabaseAdminService DatabaseAdminService
+@inject ReportExportService ExportService
+@inject LocalTimeService LocalTime
+@inject ToastService ToastService
+@inject IWebHostEnvironment Env
+@inject IJSRuntime JS
+@inject ILogService<DatabaseAdmin> Log
+
+@attribute [Authorize(Policy = PortalPolicies.SystemAdminOnly)]
+
+@*
+    Database Admin - look up data and clear records. System Admins only.
+
+    Real-world behaviour:
+      * Run query: pick a table or type a SELECT. Queries run as a database user that can only read, stop after
+        30 seconds or 1,000 rows, and can never show passwords.
+      * Delete records: switch on the groups to clear, then confirm with a reason, the database name, your password
+        and a backup check. It is all or nothing. Deleting is off unless the site turns it on (DatabaseAdminOptions).
+      * Every query and every delete is kept in tblAdminAudit, which this page can never clear.
+    DatabaseAdminService checks the role again on every action; hiding things here is only for convenience.
+*@
+
+<PageTitle>Database Admin</PageTitle>
+
+<Spinner IsVisible="@__isDeleting" Message="Deleting records" />
+
+<Banner Title="Database Admin"
+        Subtitle="Look up data and clear records. Every action is logged with your name and the time."
+        Alignment="left">
+    @if (__overview is not null)
+    {
+        <span class="page-banner__chip">@__overview.Database on @Env.EnvironmentName</span>
+    }
+    <span class="page-banner__chip">System Admin only</span>
+</Banner>
+
+@if (__loadError is not null)
+{
+    <div class="da-alert" role="alert">
+        <span><b>The page could not load.</b> @__loadError</span>
+        <button type="button" class="da-btn" @onclick="LoadAsync">Try again</button>
+    </div>
+}
+else if (__overview is null)
+{
+    <LoadingRecords blnLoading="true" />
+}
+else
+{
+    <Tabs>
+
+        @* ------------------------------------------------------------ Run query *@
+        <Tab Id="query" Label="Run query">
+            <Content>
+                <div class="da-query">
+
+                    <section class="da-card da-tables">
+                        <h2>Tables</h2>
+                        <p>Pick one to start a query.</p>
+                        @foreach (var table in DatabaseAdminCatalog.GetTables())
+                        {
+                            <button type="button" class="da-table @(table.Name == __table ? "on" : "")" title="@table.Name"
+                                    @onclick="() => StartQuery(table)">
+                                <span>@table.Label</span>
+                                <small>@CountOf(table.Name).ToString("N0")</small>
+                            </button>
+                        }
+                    </section>
+
+                    <div class="da-work">
+                        <section class="da-card da-editor">
+                            <div class="da-editor-body">
+                                <label for="da-sql">Query</label>
+                                <p>SELECT only. Stops after 30 seconds or 1,000 rows.</p>
+                                <textarea id="da-sql" class="input da-sql" rows="7" spellcheck="false" autocomplete="off"
+                                          maxlength="@ReadOnlyQueryValidator.MaxLength" @bind="__sql" @bind:event="oninput"></textarea>
+
+                                @if (__queryError is not null)
+                                {
+                                    <div class="da-alert inline" role="alert"><span><b>No results.</b> @__queryError</span></div>
+                                }
+                            </div>
+                            <div class="da-editor-foot">
+                                <button type="button" class="da-btn primary" disabled="@__isRunning" @onclick="RunQueryAsync">@(__isRunning ? "Running . . ." : "Run query")</button>
+                                <button type="button" class="da-btn" disabled="@__isRunning" @onclick="ClearQuery">Clear</button>
+                            </div>
+                        </section>
+
+                        <div class="da-results-head">
+                            <h2>Results</h2>
+                            @if (__result is not null)
+                            {
+                                <span>@ResultSummary</span>
+                                <button type="button" class="da-btn" disabled="@(__result.Rows.Count == 0 || __isRunning)" @onclick="ExportAsync">
+                                    @((MarkupString)Icons.Get("download", "currentColor", 16)) Export to Excel
+                                </button>
+                            }
+                        </div>
+
+                        @if (__result is null)
+                        {
+                            <div class="da-empty">Press Run query to see the records.</div>
+                        }
+                        else if (__result.Rows.Count == 0)
+                        {
+                            <div class="da-empty">The query worked, but no records match.</div>
+                        }
+                        else
+                        {
+                            <div class="da-grid" tabindex="0" role="region" aria-label="Query results">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            @foreach (var column in __result.Columns)
+                                            {
+                                                <th scope="col">@column</th>
+                                            }
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var row in __result.Rows.Skip(__page * PageSize).Take(PageSize))
+                                        {
+                                            <tr>
+                                                @foreach (var value in row)
+                                                {
+                                                    var text = Display(value);
+                                                    <td class="@CellClass(value)" title="@(text.Length > CellLength ? Shorten(text, 1000) : null)">@Shorten(text, CellLength)</td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="da-pager">
+                                <span>Showing @((__page * PageSize + 1).ToString("N0")) to @(Math.Min((__page + 1) * PageSize, __result.Rows.Count).ToString("N0")) of @__result.Rows.Count.ToString("N0"). Times are in UTC.</span>
+                                @if (__result.Rows.Count > PageSize)
+                                {
+                                    <button type="button" class="da-btn" disabled="@(__page == 0)" @onclick="() => __page--">Previous</button>
+                                    <button type="button" class="da-btn" disabled="@((__page + 1) * PageSize >= __result.Rows.Count)" @onclick="() => __page++">Next</button>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </Content>
+        </Tab>
+
+        @* ------------------------------------------------------------ Delete records *@
+        <Tab Id="delete" Label="Delete records">
+            <Content>
+                <div class="da-delete">
+                    <div class="da-main">
+
+                        <div class="da-kpis">
+                            <div><small>In the database</small><b>@TotalRecords.ToString("N0")</b></div>
+                            <div><small>Selected to delete</small><b>@SelectedRecords.ToString("N0")</b></div>
+                            <div><small>Staying</small><b>@((TotalRecords - SelectedRecords).ToString("N0"))</b></div>
+                            <div><small>Last cleared</small><b>@(__overview.LastCleared is { } cleared ? LocalTime.ToLocal(cleared).ToString("d MMM yyyy") : "Never")</b></div>
+                        </div>
+
+                        <div class="da-choose">
+                            <div>
+                                <h2>Choose what to delete</h2>
+                                <p>The tables stay. Only the records inside them go.</p>
+                            </div>
+                            <button type="button" class="da-btn" @onclick="ToggleAll">@(AllSelected ? "Clear selection" : "Select everything")</button>
+                        </div>
+
+                        <div class="da-groups">
+                            @foreach (var group in DatabaseAdminCatalog.GetGroups())
+                            {
+                                var locked = IsLocked(group);
+                                <label class="da-group @(__selected.Contains(group.Key) ? "on" : "") @(locked ? "locked" : "")">
+                                    <input type="checkbox" checked="@__selected.Contains(group.Key)" disabled="@locked" @onchange="() => Toggle(group)" />
+                                    <span>
+                                        <b>@group.Label</b>
+                                        <small>@(locked ? "Needs the built-in System Admin to be set up on the server first" : group.Description)</small>
+                                    </span>
+                                    <strong>@CountOf(group).ToString("N0")</strong>
+                                </label>
+                            }
+                        </div>
+
+                        <section class="da-activity" aria-label="Recent activity">
+                            <h2>Recent activity</h2>
+                            @if (__overview.Activity.Count == 0)
+                            {
+                                <p>Nothing has been run or deleted yet.</p>
+                            }
+                            @foreach (var entry in __overview.Activity)
+                            {
+                                <div class="da-event">
+                                    <i class="@(entry.IsDelete ? "delete" : "")" aria-hidden="true"></i>
+                                    <div>
+                                        @if (entry.IsDelete)
+                                        {
+                                            <b>Deleted @((entry.flngRecords ?? 0).ToString("N0")) records: @entry.fstrDetail</b>
+                                        }
+                                        else
+                                        {
+                                            <b title="@entry.fstrDetail">Ran a query: <code>@Shorten(OneLine(entry.fstrDetail), 90)</code></b>
+                                        }
+                                        <small>@entry.fstrWho, @LocalTime.ToLocal(entry.fdtmWhen).ToString("d MMM yyyy, h:mm tt")@(string.IsNullOrWhiteSpace(entry.fstrReason) ? "" : ". " + entry.fstrReason)</small>
+                                    </div>
+                                </div>
+                            }
+                            <p>Activity is never cleared, even when you delete everything.</p>
+                        </section>
+                    </div>
+
+                    <aside class="da-panel">
+                        <span class="da-chip">Permanent</span>
+                        <h2>Selected records</h2>
+                        <div class="da-big">@SelectedRecords.ToString("N0")</div>
+
+                        @foreach (var group in SelectedGroups)
+                        {
+                            <div class="da-row"><span>@group.Label</span><b>@CountOf(group).ToString("N0")</b></div>
+                        }
+
+                        @if (LocksEveryoneOut)
+                        {
+                            <div class="da-warn"><b>Everyone will be locked out.</b> Only the built-in System Admin set up on the server can still sign in.</div>
+                        }
+
+                        <button type="button" class="da-btn danger" disabled="@(!DatabaseAdminService.CanDelete || SelectedRecords == 0)" @onclick="OpenConfirm">
+                            @((MarkupString)Icons.Get("trash", "currentColor", 17)) Review and delete
+                        </button>
+
+                        @if (DatabaseAdminService.CanDelete)
+                        {
+                            <p>Nothing is deleted yet. You confirm on the next step.</p>
+                        }
+                        else
+                        {
+                            <p><b>Deleting is switched off on this site.</b> To switch it on, add the setting DatabaseAdmin__AllowDelete = true in Azure.</p>
+                        }
+                    </aside>
+                </div>
+            </Content>
+        </Tab>
+    </Tabs>
+}
+
+@* ------------------------------------------------------------ Confirmation *@
+@if (__isConfirming && __overview is not null)
+{
+    <div class="da-scrim">
+        <form class="da-dialog" role="dialog" aria-modal="true" aria-labelledby="da-dialog-title" autocomplete="off" @onsubmit="DeleteAsync">
+
+            <button type="button" class="da-close" aria-label="Close" disabled="@__isDeleting" @onclick="CloseConfirm">@((MarkupString)Icons.Get("close", "currentColor", 18))</button>
+            <div>
+                <h2 id="da-dialog-title">Delete records</h2>
+                <p>@__overview.Database on @Env.EnvironmentName</p>
+            </div>
+
+            <div class="da-total">
+                <b>@SelectedRecords.ToString("N0")</b>
+                <span>records will be deleted, @((TotalRecords - SelectedRecords).ToString("N0")) will stay</span>
+            </div>
+
+            <ul class="da-checks">
+                @foreach (var group in SelectedGroups)
+                {
+                    <li class="warn"><i aria-hidden="true"></i>@group.Label: @CountOf(group).ToString("N0")</li>
+                }
+                @if (LocksEveryoneOut)
+                {
+                    <li class="warn"><i aria-hidden="true"></i>Everyone except the built-in System Admin is locked out</li>
+                }
+                else
+                {
+                    <li><i aria-hidden="true"></i>Users can still sign in</li>
+                }
+                <li><i aria-hidden="true"></i>The tables themselves stay</li>
+            </ul>
+
+            <div class="da-field">
+                <label for="da-reason">Reason</label>
+                <input id="da-reason" class="input" maxlength="250" @bind="__reason" @bind:event="oninput" />
+                <small>At least 5 characters. It is kept in the activity.</small>
+            </div>
+
+            <div class="da-field">
+                <label for="da-name">Type the database name, @__overview.Database</label>
+                <input id="da-name" class="input" autocomplete="off" spellcheck="false" @bind="__typedName" @bind:event="oninput" />
+            </div>
+
+            <div class="da-field">
+                <label for="da-password">Your password</label>
+                <input id="da-password" class="input" type="password" autocomplete="off" @bind="__password" @bind:event="oninput" />
+            </div>
+
+            <label class="da-ack">
+                <input type="checkbox" @bind="__backupChecked" />
+                <span>I checked that Azure has a recent backup</span>
+            </label>
+
+            <div class="da-note"><b>This cannot be undone from the portal.</b> If any part fails, nothing is deleted.</div>
+
+            @if (__deleteError is not null)
+            {
+                <div class="da-alert inline" role="alert"><span>@__deleteError</span></div>
+            }
+
+            <div class="da-foot">
+                <button type="button" class="da-btn" disabled="@__isDeleting" @onclick="CloseConfirm">Cancel</button>
+                <button type="submit" class="da-btn danger" disabled="@(!CanConfirm)">Delete @SelectedRecords.ToString("N0") records</button>
+            </div>
+        </form>
+    </div>
+}
+
+@code {
+
+    #region Constants
+
+    private const int PageSize = 25;
+
+    /// <summary>Longest text shown in one cell; the full value is in the tooltip and the Excel file.</summary>
+    private const int CellLength = 80;
+
+    #endregion
+
+    #region Private Fields
+
+    private readonly CancellationTokenSource __cts = new();
+
+    private DatabaseOverview? __overview;
+    private string? __loadError;
+
+    // Run query
+    private string? __table = DatabaseAdminCatalog.GetTables()[0].Name;
+    private string? __sql = DatabaseAdminCatalog.GetTables()[0].StarterQuery;
+    private global::Collection.Data.QueryResult? __result;
+    private string? __queryError;
+    private bool __isRunning;
+    private int __page;
+
+    // Delete records
+    private readonly HashSet<string> __selected = [];
+    private bool __isConfirming;
+    private bool __isDeleting;
+    private string? __reason;
+    private string? __typedName;
+    private string? __password;
+    private bool __backupChecked;
+    private string? __deleteError;
+
+    #endregion
+
+    #region Properties
+
+    private IEnumerable<AdminRecordGroup> SelectedGroups => DatabaseAdminCatalog.GetGroups().Where(g => __selected.Contains(g.Key));
+
+    private IEnumerable<AdminRecordGroup> AvailableGroups => DatabaseAdminCatalog.GetGroups().Where(g => !IsLocked(g));
+
+    private bool AllSelected => AvailableGroups.All(g => __selected.Contains(g.Key));
+
+    private long TotalRecords => DatabaseAdminCatalog.GetGroups().Sum(CountOf);
+
+    private long SelectedRecords => SelectedGroups.Sum(CountOf);
+
+    /// <summary>Signing in needs users, locations and currencies, so deleting either group locks everyone out.</summary>
+    private bool LocksEveryoneOut => SelectedGroups.Any(g => g.NeededToSignIn);
+
+    /// <summary>The delete button unlocks only when every field is filled in correctly.</summary>
+    private bool CanConfirm =>
+        !__isDeleting
+        && SelectedRecords > 0
+        && (__reason?.Trim().Length ?? 0) >= 5
+        && string.Equals(__typedName?.Trim(), __overview?.Database, StringComparison.Ordinal)
+        && !string.IsNullOrEmpty(__password)
+        && __backupChecked;
+
+    private string ResultSummary => __result is null ? string.Empty
+        : __result.Truncated ? $"First {__result.Rows.Count:N0} rows. There are more: add a WHERE to narrow it down."
+        : __result.Rows.Count == 1 ? "1 row"
+        : $"{__result.Rows.Count:N0} rows";
+
+    #endregion
+
+    #region Lifecycle
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    public void Dispose()
+    {
+        __cts.Cancel();
+        __cts.Dispose();
+    }
+
+    #endregion
+
+    #region Loading
+
+    /// <summary>Loads the record counts and the recent activity.</summary>
+    private async Task LoadAsync()
+    {
+        __loadError = null;
+
+        try
+        {
+            __overview = await DatabaseAdminService.GetOverview(__cts.Token);
+        }
+        catch (OperationCanceledException) { /* page closed */ }
+        // These two carry a message written for the person (not allowed, or the setup has not been run).
+        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException)
+        {
+            __loadError = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            __loadError = "The database could not be reached. Try again in a moment.";
+            await Log.LogError($"Database Admin could not load: {ex.Message}");
+        }
+    }
+
+    #endregion
+
+    #region Run Query
+
+    /// <summary>Puts a ready-made query for the table in the box. It only runs when Run query is pressed.</summary>
+    private void StartQuery(AdminTable table)
+    {
+        ClearQuery();
+        __table = table.Name;
+        __sql = table.StarterQuery;
+    }
+
+    private void ClearQuery()
+    {
+        __table = null;
+        __sql = null;
+        __result = null;
+        __queryError = null;
+        __page = 0;
+    }
+
+    private async Task RunQueryAsync()
+    {
+        if (__isRunning) return;
+
+        __isRunning = true;
+        __queryError = null;
+
+        try
+        {
+            var outcome = await DatabaseAdminService.RunQuery(__sql, __cts.Token);
+
+            __result = outcome.Result;
+            __queryError = outcome.Error;
+            __page = 0;
+
+            // Show the new line in the recent activity.
+            await LoadAsync();
+        }
+        catch (OperationCanceledException) { /* page closed */ }
+        catch (Exception ex)
+        {
+            __result = null;
+            __queryError = "Something went wrong while running the query. Try again in a moment.";
+            await Log.LogError($"Database Admin query failed: {ex.Message}");
+        }
+        finally
+        {
+            __isRunning = false;
+        }
+    }
+
+    /// <summary>Downloads every returned row (not only the page on screen).</summary>
+    private async Task ExportAsync()
+    {
+        if (__result is null) return;
+
+        try
+        {
+            using var stream = new MemoryStream(ExportService.QueryToExcel(__result));
+            using var streamRef = new DotNetStreamReference(stream);
+
+            await JS.InvokeVoidAsync("downloadFileFromStream", __cts.Token,
+                $"Query {LocalTime.Now:yyyy-MM-dd HHmm}.xlsx", ReportExportService.XlsxContentType, streamRef);
+        }
+        catch (OperationCanceledException) { /* page closed */ }
+        catch (Exception ex)
+        {
+            ToastService.ShowError("The Excel file could not be created.");
+            await Log.LogError($"Database Admin export failed: {ex.Message}");
+        }
+    }
+
+    #endregion
+
+    #region Delete Records
+
+    private long CountOf(string table) => __overview?.Counts.GetValueOrDefault(table) ?? 0;
+
+    private long CountOf(AdminRecordGroup group) => group.Tables.Sum(CountOf);
+
+    /// <summary>Groups people need to sign in stay locked until there is another way in.</summary>
+    private bool IsLocked(AdminRecordGroup group) => group.NeededToSignIn && !DatabaseAdminService.HasBuiltInAdmin;
+
+    private void Toggle(AdminRecordGroup group)
+    {
+        if (!__selected.Remove(group.Key)) __selected.Add(group.Key);
+    }
+
+    private void ToggleAll()
+    {
+        if (AllSelected) __selected.Clear();
+        else foreach (var group in AvailableGroups) __selected.Add(group.Key);
+    }
+
+    private void OpenConfirm()
+    {
+        ResetConfirm();
+        __isConfirming = true;
+    }
+
+    private void CloseConfirm()
+    {
+        ResetConfirm();
+        __isConfirming = false;
+    }
+
+    /// <summary>Forgets everything typed, so a password is never left behind.</summary>
+    private void ResetConfirm()
+    {
+        __reason = null;
+        __typedName = null;
+        __password = null;
+        __backupChecked = false;
+        __deleteError = null;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!CanConfirm || __overview is null) return;
+
+        __isDeleting = true;
+        __deleteError = null;
+
+        try
+        {
+            var outcome = await DatabaseAdminService.DeleteRecords([.. __selected], __overview.Database, __reason!, __password!, __cts.Token);
+
+            if (!outcome.IsSuccess)
+            {
+                __deleteError = outcome.Message;
+                __password = null;
+                return;
+            }
+
+            __selected.Clear();
+            __result = null;
+            CloseConfirm();
+            ToastService.ShowSuccess(outcome.Message!);
+        }
+        catch (OperationCanceledException) { return; /* page closed */ }
+        catch (Exception ex)
+        {
+            __password = null;
+            __deleteError = "Something went wrong. Check the record counts and the recent activity before trying again.";
+            await Log.LogError($"Database Admin delete failed: {ex.Message}");
+        }
+        finally
+        {
+            __isDeleting = false;
+        }
+
+        // Fresh counts and the new line in the recent activity.
+        await LoadAsync();
+    }
+
+    #endregion
+
+    #region Display Helpers
+
+    private static string Display(object? value) => value switch
+    {
+        null => "NULL",
+        DateTime date => date.TimeOfDay == TimeSpan.Zero ? date.ToString("yyyy-MM-dd") : date.ToString("yyyy-MM-dd HH:mm:ss"),
+        bool flag => flag ? "Yes" : "No",
+        _ => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+    };
+
+    private static string CellClass(object? value) => value switch
+    {
+        null => "null",
+        decimal or double or float or int or long or short or byte => "num",
+        _ => string.Empty
+    };
+
+    private static string Shorten(string text, int length) => text.Length <= length ? text : text[..length] + "…";
+
+    private static string OneLine(string? text) => string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    #endregion
+}

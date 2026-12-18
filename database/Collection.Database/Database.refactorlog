@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Operations Version="1.0" xmlns="http://schemas.microsoft.com/sqlserver/dac/Serialization/2012/02">
+  <Operation Name="Rename Refactor" Key="ee141562-e37b-4cae-95ff-c14bcd182518" ChangeDateTime="06/10/2026 13:25:28">
+    <Property Name="ElementName" Value="[dbo].[tblLocation].[Id]" />
+    <Property Name="ElementType" Value="SqlSimpleColumn" />
+    <Property Name="ParentElementName" Value="[dbo].[tblLocation]" />
+    <Property Name="ParentElementType" Value="SqlTable" />
+    <Property Name="NewName" Value="flngLocationKey" />
+  </Operation>
+  <Operation Name="Rename Refactor" Key="0529bae3-9990-4987-88f8-89556113cdbc" ChangeDateTime="06/10/2026 13:27:09">
+    <Property Name="ElementName" Value="[dbo].[tblLocation].[fstrLocation]" />
+    <Property Name="ElementType" Value="SqlSimpleColumn" />
+    <Property Name="ParentElementName" Value="[dbo].[tblLocation]" />
+    <Property Name="ParentElementType" Value="SqlTable" />
+    <Property Name="NewName" Value="flngVer" />
+  </Operation>
+  <Operation Name="Rename Refactor" Key="13938cc1-f12a-4762-b872-f0226763ec1d" ChangeDateTime="06/10/2026 16:43:38">
+    <Property Name="ElementName" Value="[dbo].[tblCurrency].[Id]" />
+    <Property Name="ElementType" Value="SqlSimpleColumn" />
+    <Property Name="ParentElementName" Value="[dbo].[tblCurrency]" />
+    <Property Name="ParentElementType" Value="SqlTable" />
+    <Property Name="NewName" Value="flngKey" />
+  </Operation>
+  <Operation Name="Rename Refactor" Key="580d61ad-6a7e-4d73-b023-0e9db5b164eb" ChangeDateTime="06/11/2026 02:08:16">
+    <Property Name="ElementName" Value="[dbo].[tblCollectionType].[Id]" />
+    <Property Name="ElementType" Value="SqlSimpleColumn" />
+    <Property Name="ParentElementName" Value="[dbo].[tblCollectionType]" />
+    <Property Name="ParentElementType" Value="SqlTable" />
+    <Property Name="NewName" Value="flngKey" />
+  </Operation>
+</Operations>

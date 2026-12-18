@@ -51,9 +51,13 @@ public class UserSessionService
     public string? CurrencyKey => GetClaim(PortalClaims.CurrencyKey);
     public string? Role => GetClaim(PortalClaims.Role);
 
+    /// <summary>True only for the built-in System Admin that is set up on the server and is not in the database.</summary>
+    public bool IsBuiltInSystemAdmin =>
+        string.Equals(GetClaim(PortalClaims.SystemAdmin), "true", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>True for the built-in System Admin and for any database user whose role is System Admin.</summary>
     public bool IsSystemAdmin =>
-        string.Equals(GetClaim(PortalClaims.SystemAdmin), "true", StringComparison.OrdinalIgnoreCase)
+        IsBuiltInSystemAdmin
         || string.Equals(Role, "System Admin", StringComparison.OrdinalIgnoreCase);
 
     #endregion
